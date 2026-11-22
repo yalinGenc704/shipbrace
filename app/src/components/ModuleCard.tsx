@@ -1,10 +1,9 @@
 import type { ActionItem, Grade, ReviewModule, Risk, Unproven } from "@shipbrace/guardrails";
-import { ChevronRight, Eye, FileCode2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Mode } from "../lib/review.ts";
 import type { ReviewedState } from "../lib/reviewed.ts";
-import { ExactFix, RiskCard } from "./RiskCard.tsx";
-import { Checkbox, StatusPill } from "./ui.tsx";
+import { RiskCard } from "./RiskCard.tsx";
+import { Checkbox, Chevron, StatusPill } from "./ui.tsx";
 
 const GRADE_ORDER: Record<Grade, number> = { high: 0, medium: 1, low: 2 };
 
@@ -71,55 +70,40 @@ export function ModuleCard({
   const notices = [...new Set(module.items.flatMap((item) => (item.notice ? [item.notice] : [])))];
   const panelId = `module-${module.id}`;
 
-  return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-surface-raised">
-      <h2>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-controls={panelId}
-          className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-surface sm:p-5"
-        >
-          <ChevronRight
-            className={`mt-0.5 size-5 shrink-0 text-ink-soft transition-transform ${open ? "rotate-90" : ""}`}
-            aria-hidden
-          />
+  const counts =
+    [toFix > 0 && `${toFix} to fix`, outstanding > 0 && `${outstanding} to check`, checklistLeft > 0 && `${checklistLeft} on your checklist`]
+      .filter(Boolean)
+      .join(", ") || "nothing outstanding";
 
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-soft">
-                {module.owasp}
-              </span>
-              <span className="text-base font-semibold text-ink">{module.title}</span>
+  return (
+    <section>
+      <h2>
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} className="sb-module-head">
+          <Chevron open={open} />
+
+          <span className="min-w-0">
+            <span className="sb-module-title">
+              <span className="sb-owasp">{module.owasp}</span>
+              {module.title}
             </span>
-            <span className="mt-1.5 block text-sm leading-relaxed text-ink-soft">
-              {module.summary}
-            </span>
+            <span className="sb-module-summary">{module.summary}</span>
           </span>
 
-          <span className="flex shrink-0 flex-col items-end gap-1.5">
+          <span className="sb-module-state">
             {toFix > 0 && <StatusPill status="action-needed" />}
             {toFix === 0 && outstanding > 0 && <StatusPill status="needs-your-review" />}
             {toFix === 0 && outstanding === 0 && checklistLeft > 0 && <StatusPill status="checklist" />}
             {toFix === 0 && outstanding === 0 && checklistLeft === 0 && <StatusPill status="pass" />}
-            <span className="text-right text-xs text-ink-soft">
-              {[toFix > 0 && `${toFix} to fix`, outstanding > 0 && `${outstanding} to check`]
-                .filter(Boolean)
-                .join(" · ") || "nothing outstanding"}
-              {checklistLeft > 0 && (
-                <span className="block">{checklistLeft} on your checklist</span>
-              )}
-            </span>
+            <span className="sb-counts">{counts}</span>
           </span>
         </button>
       </h2>
 
       {open && (
-        <div id={panelId} className="space-y-6 border-t border-line p-4 sm:p-5">
+        <div id={panelId} className="sb-module-body">
           {risks.length > 0 && (
             <Part title="Needs fixing" note="Most serious first.">
-              <ul className="space-y-3">
+              <ul className="sb-findings">
                 {risks.map(({ risk, item }, index) => (
                   <li key={`${risk.id}-${index}`}>
                     <RiskCard
@@ -137,7 +121,7 @@ export function ModuleCard({
 
           {yours.length > 0 && (
             <Part title="Needs your check" note="Automated checks can't settle these. Look, then tick each one off.">
-              <ul className="divide-y divide-line rounded-xl border border-line">
+              <ul className="sb-rows">
                 {yours.map((item) => (
                   <li key={item.id}>
                     <YourCheck item={item} mode={mode} reviewed={reviewed} />
@@ -149,7 +133,7 @@ export function ModuleCard({
 
           {checklist.length > 0 && (
             <Part title="Your checklist" note="Good practice for every app, not something found in your code. Tick each off once you've thought it through.">
-              <ul className="divide-y divide-line rounded-xl border border-dashed border-line">
+              <ul className="sb-rows sb-rows-quiet">
                 {checklist.map((item) => (
                   <li key={item.id}>
                     <ChecklistQuestion item={item} reviewed={reviewed} />
@@ -161,11 +145,11 @@ export function ModuleCard({
 
           {passed.length > 0 && (
             <Part title="Checked">
-              <ul className="space-y-2">
+              <ul className="sb-passed">
                 {passed.map((item) => (
-                  <li key={item.id} className="text-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-ink">{item.title}</span>
+                  <li key={item.id}>
+                    <div className="sb-row-head">
+                      <span className="sb-row-title">{item.title}</span>
                       <StatusPill status="pass" />
                     </div>
                     {/*
@@ -173,7 +157,10 @@ export function ModuleCard({
                       a pass is only ever as wide as the check behind it.
                     */}
                     {item.covers && (
-                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">Checked: {item.covers}.</p>
+                      <div className="mt-1">
+                        <p className="sb-small font-bold">What was checked</p>
+                        <p className="sb-small sb-soft">{item.covers}.</p>
+                      </div>
                     )}
                   </li>
                 ))}
@@ -182,7 +169,7 @@ export function ModuleCard({
           )}
 
           {notices.map((notice) => (
-            <p key={notice} className="text-xs leading-relaxed text-ink-soft">
+            <p key={notice} className="sb-small sb-soft">
               {notice}
             </p>
           ))}
@@ -194,10 +181,10 @@ export function ModuleCard({
 
 function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <div>
-      <h3 className="text-xs font-semibold tracking-wide text-ink-soft uppercase">{title}</h3>
-      {note && <p className="mt-0.5 text-xs text-ink-soft">{note}</p>}
-      <div className="mt-3">{children}</div>
+    <div className="sb-part">
+      <h3>{title}</h3>
+      {note && <p className="sb-part-note">{note}</p>}
+      <div className="sb-part-body">{children}</div>
     </div>
   );
 }
@@ -211,21 +198,17 @@ function ChecklistQuestion({ item, reviewed }: { item: ActionItem; reviewed: Rev
   const ticked = reviewed.isReviewed(checklistKey(item));
 
   return (
-    <div className="p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h4 className="text-sm font-medium text-ink">{item.title}</h4>
+    <div className="sb-row">
+      <div className="sb-row-head">
+        <h4>{item.title}</h4>
         {ticked && <StatusPill status="pass" />}
       </div>
-      {!ticked && (item.notApplicable ?? item.question) && (
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">{item.notApplicable ?? item.question}</p>
-      )}
-      <div className="mt-3">
-        <Checkbox
-          checked={ticked}
-          onChange={() => reviewed.toggle(checklistKey(item))}
-          label={ticked ? "You've thought this through" : "I've thought this through"}
-        />
-      </div>
+      {!ticked && (item.notApplicable ?? item.question) && <p className="sb-soft">{item.notApplicable ?? item.question}</p>}
+      <Checkbox
+        checked={ticked}
+        onChange={() => reviewed.toggle(checklistKey(item))}
+        label={ticked ? "You've thought this through" : "I've thought this through"}
+      />
     </div>
   );
 }
@@ -235,31 +218,27 @@ function YourCheck({ item, mode, reviewed }: { item: ActionItem; mode: Mode; rev
   const ticked = reviewed.isReviewed(item.id);
 
   return (
-    <div className="p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h4 className="text-sm font-medium text-ink">{item.title}</h4>
+    <div className="sb-row">
+      <div className="sb-row-head">
+        <h4>{item.title}</h4>
         <StatusPill status={ticked ? "pass" : "needs-your-review"} />
       </div>
 
       {!ticked && item.notApplicable && (
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          <span className="font-medium text-ink">Could not check automatically.</span> {item.notApplicable}
+        <p className="sb-soft">
+          <b>Could not check automatically.</b> {item.notApplicable}
         </p>
       )}
-      {!ticked && !item.notApplicable && item.question && (
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">{item.question}</p>
-      )}
+      {!ticked && !item.notApplicable && item.question && <p className="sb-soft">{item.question}</p>}
 
       {/* Above the checkbox, because ticking it means "I looked at these". */}
       {item.unproven.length > 0 && <Leads leads={item.unproven} mode={mode} />}
 
-      <div className="mt-3">
-        <Checkbox
-          checked={ticked}
-          onChange={() => reviewed.toggle(item.id)}
-          label={ticked ? "You marked this as checked" : "I've checked this"}
-        />
-      </div>
+      <Checkbox
+        checked={ticked}
+        onChange={() => reviewed.toggle(item.id)}
+        label={ticked ? "You marked this as checked" : "I've checked this"}
+      />
     </div>
   );
 }
@@ -275,37 +254,33 @@ function YourCheck({ item, mode, reviewed }: { item: ActionItem; mode: Mode; rev
  */
 function Leads({ leads, mode }: { leads: Unproven[]; mode: Mode }) {
   return (
-    <div className="mt-4 rounded-xl border border-dashed border-line p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Eye className="size-4 text-ink-soft" aria-hidden />
-        Worth a look, not proven
-      </p>
-      <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-        These lines are written in a way that can be risky, but the automated check could not show that
-        anything a visitor sends reaches them. They are not counted as problems; if unsure, the fix is
-        usually small and safe to make anyway.
+    <div className="sb-leads">
+      <p className="font-bold">Worth a look, not proven</p>
+      <p className="sb-soft">
+        These lines are written in a way that can be risky, but the automated check could not show that anything a
+        visitor sends reaches them. They are not counted as problems. If you're unsure, the fix is usually small and safe to make anyway.
       </p>
 
-      <ul className="mt-3 space-y-3">
+      <ul>
         {leads.map((lead) => (
-          <li key={lead.id} className="text-sm">
-            <p className="text-ink">{lead.what}</p>
-            <p className="mt-1 leading-relaxed text-ink-soft">
-              <span className="font-medium text-ink">If a visitor's input does reach it: </span>
-              {lead.why}
-            </p>
-            <p className="mt-1 leading-relaxed text-ink-soft">
-              <span className="font-medium text-ink">What to check: </span>
-              {lead.check}
-            </p>
-            {lead.checkDetail && <ExactFix text={lead.checkDetail} />}
+          <li key={lead.id}>
+            <p>{lead.what}</p>
+                        <dl className="sb-fields mt-1">
+              <div>
+                <dt>If a visitor's input does reach it</dt>
+                <dd className="sb-soft">{lead.why}</dd>
+              </div>
+              <div>
+                <dt>What to check</dt>
+                <dd className="sb-soft">{lead.check}</dd>
+              </div>
+            </dl>
             {mode === "detailed" && lead.location?.excerpt && (
-              <div className="mt-2">
-                <p className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-soft">
-                  <FileCode2 className="size-3.5" aria-hidden />
+              <div className="mt-1 grid gap-2">
+                <p className="sb-where">
                   {lead.location.path}:{lead.location.line}
                 </p>
-                <pre className="mt-1 overflow-x-auto rounded-lg bg-surface p-3 font-mono text-xs text-ink">
+                <pre className="sb-pre">
                   <code>{lead.location.excerpt}</code>
                 </pre>
               </div>

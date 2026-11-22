@@ -83,6 +83,43 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
 6. **Opening up** (needs Murat's product decisions): see CLAUDE.md, "Before anyone
    else uses it".
 
+7. **The website's new look (2026-11-22, Murat's choices; built, not merged
+   or deployed).** Only `app/` changed: the reviewer, the server and the
+   Cloudflare code are as tagged `paper-v1`. A home page for people who are
+   not signed in (`Landing.tsx`: what ShipBrace does, who it is for, "coming
+   soon", sign-in for invited people, one real finding from the sample
+   report, the limits of a review); the load line as the logo and tab icon
+   (`brand.tsx`, `public/favicon.svg`); two typefaces served from the site
+   itself (`src/fonts`, SIL Open Font License); the signed-in pages and the
+   report restyled (`styles.css`, classes starting `sb-`). Behaviour that
+   changed with it: deleting asks in the page instead of in a browser pop-up
+   (`Confirm` in `ui.tsx`), clearing a history is animated, the report's
+   ring chart is a labelled bar (chart.js is no longer imported; the two
+   packages are still listed in `app/package.json`), and the reviewer's
+   "exact fix" text is no longer shown on screen or in the Excel file (the
+   reviewer still writes it). Search engines may now list the home page and
+   nothing else (`public/_headers` takes `X-Robots-Tag` off the path `/`
+   only; `robots.txt` allows crawling so that header can be seen). Still to
+   check on the live site after a deploy: `curl -I` on `/` (no
+   `X-Robots-Tag`) and on `/reviews/x` (still `noindex`).
+   **The waitlist and the privacy notice, same day (Murat's choices):** an
+   email field on the home page (`POST /api/waitlist`, `cloud/src/waitlist.ts`,
+   migration 0010: the address and the day only, same answer whether new or
+   listed, own origin and JSON only, 4 KB, 3 tries a minute and 10 a day per
+   network, 200 new addresses a day in all, a hidden box that catches simple
+   bots, Cloudflare Turnstile when `TURNSTILE_SECRET` is set (site key in
+   `app/src/lib/turnstile.ts`; the home page's security policy also allows
+   `challenges.cloudflare.com`), the day only, deleted after a year); after
+   joining, the page goes back to the top and hides the form in that browser;
+   and a public `/privacy` page. The site's own text was revised with the
+   humanizer and ux-copy skills the same day (Murat approved the list in
+   `website-copy-review-2026-11-22.md`, parent folder). Before the first deploy:
+   apply migration 0010, set the `TURNSTILE_SECRET` secret, and set up the
+   `privacy@shipbrace.com` forward in Email Routing. `NOTICE_VERSION` is now `2026-11-22.1` (the notice links
+   the privacy page), so everyone is asked to accept it once more.
+   **Offered, not started:** a real percentage while a review runs (needs
+   the review to report its progress from `cloud/` and `server/`).
+
 Done: review history (2026-10-09), the sealed reviewer (2026-10-09), hosting
 on Cloudflare (2026-10-10), sign-in with GitHub, paste-a-link, notices and
 per-installation switches (2026-10-10), the name ShipBrace, a public

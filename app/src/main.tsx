@@ -8,8 +8,10 @@ import {
 } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { Brand } from "./components/brand.tsx";
 import { SetupPage } from "./components/Home.tsx";
 import { HistoryPage, StoredReviewPage } from "./components/HistoryPages.tsx";
+import { PrivacyPage } from "./components/Privacy.tsx";
 import { ReviewPage } from "./components/ReviewPage.tsx";
 import "./styles.css";
 
@@ -19,13 +21,13 @@ import "./styles.css";
  */
 function NotFound() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
-      <p className="text-lg font-semibold text-ink">ShipBrace</p>
-      <h1 className="mt-8 text-xl font-semibold text-ink sm:text-2xl">This page doesn't exist</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-        The address may be mistyped, or the report it pointed to may have been deleted.
-      </p>
-      <a href="/" className="mt-6 inline-block text-sm font-medium text-ink underline">
+    <main className="sb-shell">
+      <header className="sb-top">
+        <Brand href="/" />
+      </header>
+      <h1 className="sb-h1">This page doesn't exist</h1>
+      <p className="sb-lede">The address may be mistyped, or the report it pointed to may have been deleted.</p>
+      <a href="/" className="sb-btn mt-6">
         Go to the front page
       </a>
     </main>
@@ -60,8 +62,11 @@ const historyRoute = createRoute({
 // GitHub's "Setup URL": where people land after allowing ShipBrace on a repository.
 const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: "/setup", component: SetupPage });
 
+// The privacy notice: public, and linked from the home page and the notice before a first review.
+const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: PrivacyPage });
+
 const router = createRouter({
-  routeTree: rootRoute.addChildren([reviewRoute, storedReviewRoute, historyRoute, setupRoute]),
+  routeTree: rootRoute.addChildren([reviewRoute, storedReviewRoute, historyRoute, setupRoute, privacyRoute]),
 });
 
 declare module "@tanstack/react-router" {

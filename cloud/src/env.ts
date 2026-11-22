@@ -57,6 +57,12 @@ export interface Env {
   GITHUB_CLIENT_SECRET?: string;
   /** 32 random bytes, base64: encrypts the GitHub tokens of signed-in people. */
   SESSION_KEY?: string;
-  /** Where the nightly alert goes: an address verified in Cloudflare. A secret, since the repository is public. */
+    /** Where the nightly alert goes: an address verified in Cloudflare. A secret, since the repository is public. */
   ALERT_EMAIL?: string;
+  /**
+   * The waitlist's Turnstile secret key (Cloudflare dashboard, Turnstile). With
+   * it set, the waitlist takes only requests whose spam check passed
+   * (waitlist.ts); without it the check is skipped and the log says so.
+   */
+  TURNSTILE_SECRET?: string;
 }

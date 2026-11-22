@@ -1,2 +1,6 @@
+# Search engines may read the site. Which pages they may list is decided by
+# the X-Robots-Tag header in _headers: only the home page and /privacy. They must be able
+# to fetch a page to see that header, so nothing but sign-in is closed here.
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /auth/

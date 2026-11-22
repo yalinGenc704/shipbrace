@@ -79,12 +79,58 @@ deleted yet. Until sign-in exists, a kept review is reached by an unguessable
 link that only the GitHub check shows; anyone that link is passed to can
 read it.
 
+### The waitlist (added 2026-11-22)
+
+Anyone can leave an email address on the home page to hear when ShipBrace
+opens (`cloud/src/waitlist.ts`, migration 0010). Only the address and the
+day (not the time) are stored; no name, no network address. The answer is
+the same whether an address is new, already listed, or turned away because
+the day's 200 are taken. It is used for that one email,
+is never sent anywhere through the website, and is deleted after a year by
+the nightly clean-up, or sooner on request to privacy@shipbrace.com (a
+Cloudflare Email Routing forward). There is no confirmation email (Murat's
+decision, 2026-11-22), so an address can be typed by someone other than its
+owner. The owner reads the list with wrangler; nothing on the site shows it.
+D1's Time Travel keeps restore points for 30 days, so a deleted address can
+be recovered from backups for that long; the privacy notice says so. Mail to
+privacy@shipbrace.com is forwarded to the owner's Gmail.
+
+Cloudflare's own logs, checked against its documentation on 2026-11-22:
+Workers Logs (on, `observability` in wrangler.jsonc) keep 7 days on Workers
+Paid and record each request's method and full URL (whether they include the
+visitor's IP is not documented); Security Events keep 31 days on every plan
+and can show IP addresses. D1 Time Travel keeps 30 days on Workers Paid, and
+restores the whole database, not single rows. Cloudflare's privacy policy
+gives no fixed period for visitor IPs and calls Cloudflare a processor of
+customer logs. The waitlist address travels in the request body, never the
+URL. The spam check, Cloudflare Turnstile, was added on 2026-11-22 (Murat's
+decision; the privacy notice says so). The server sends Cloudflare only the
+secret and the token, not the visitor's IP and never the email address. The
+facts checked before choosing it: Cloudflare Turnstile (free:
+20 widgets, unlimited challenges; needs `script-src` and `frame-src
+https://challenges.cloudflare.com`, best added on `/` only; it collects IP,
+TLS fingerprint and user agent to detect bots). The alternative, a
+confirmation email, would use Cloudflare Email Sending (beta, Workers Paid,
+3,000 a month included, then $0.35 per 1,000).
+
+The AI step's wording was corrected the same day (notice, AI switch and
+privacy notice): it sends whole source files up to about 60,000 characters
+per review (`excerptsFor` in `review/pipeline.ts`, redacted), their paths and
+the list of pages, not "short excerpts". Section 5 below still says "parts of
+your app's source code", which is accurate.
+
+The public privacy notice is the page `/privacy`
+(`app/src/components/Privacy.tsx`), published 2026-11-22 before any legal
+review (Murat's decision). Item 5 below still applies to it.
+
 ## 4. Before launch: checklist
 
 1. Show both disclosures (sections 1 and 2) during sign-up, before the first
    review, with a way to turn each off.
 2. Make both switches per-user settings, not only server settings.
-3. Publish a privacy policy that includes section 5.
+3. Publish a privacy policy that includes section 5. (A first version is
+   live at `/privacy` since 2026-11-22; it names ShipBrace, not a person or
+   company, as responsible: revisit once there is a company.)
 4. Sign the AI provider's data processing agreement.
 5. Have a lawyer review this page and the policy.
 6. Decide how long kept reviews are stored, delete them after that, and

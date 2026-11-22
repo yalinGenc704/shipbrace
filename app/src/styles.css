@@ -1,76 +1,1515 @@
 @import "tailwindcss";
 
+/*
+ * Both typefaces are served from this site (the content security policy allows
+ * nothing else). They are under the SIL Open Font License; the licence texts
+ * sit beside the files in ./fonts.
+ */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("./fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
+}
+
 /**
  * Colour is carrying meaning for someone who cannot read the code, so it is
  * assigned deliberately rather than decoratively:
  *
  *   danger  - a confirmed problem graded high. Red is reserved for this alone,
  *             so that seeing red always means the same thing.
- *   warn    - a confirmed problem graded medium.
+ *   warn    - a confirmed problem graded medium. `warn` is the fill (dark text
+ *             goes on it); `warn-ink` is the same meaning as text or an icon.
  *   review  - an item the user must judge. Deliberately NOT red: it is a task
  *             that has not been done, not a failure.
  *   ok      - a check that ran and found nothing. Muted, because a clean result
  *             should not compete for attention with an unclean one.
+ *
+ * Because those four are spoken for, the brand has no accent colour of its
+ * own: paper, ink, and one dark "hull" band on the home page.
  */
 @theme {
-  --color-surface: oklch(99% 0.002 260);
-  --color-surface-raised: oklch(100% 0 0);
-  --color-line: oklch(92% 0.004 260);
-  --color-ink: oklch(25% 0.012 260);
-  --color-ink-soft: oklch(52% 0.014 260);
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --color-danger: oklch(55% 0.19 25);
+  --color-surface: #f8faf9;
+  --color-surface-raised: #ffffff;
+  --color-mist: #edf1f0;
+  --color-line: #d5dddb;
+  --color-ink: #13252e;
+  --color-ink-soft: #4f626a;
+
+  --color-hull: #13252e;
+  --color-hull-line: #2b414b;
+  --color-hull-text: #eef3f2;
+  --color-hull-soft: #a9b8bc;
+  --color-hull-mark: #1d3540;
+
+  --color-danger: oklch(53% 0.19 25);
   --color-danger-bg: oklch(96% 0.03 25);
-  --color-warn: oklch(62% 0.14 70);
-  --color-warn-bg: oklch(96% 0.04 80);
-  --color-review: oklch(54% 0.14 265);
+  --color-warn: oklch(80% 0.14 80);
+  --color-warn-ink: oklch(45% 0.1 70);
+  --color-warn-bg: oklch(96% 0.045 85);
+  --color-review: oklch(48% 0.15 265);
   --color-review-bg: oklch(96% 0.025 265);
-  --color-ok: oklch(55% 0.11 155);
+  --color-ok: oklch(46% 0.11 155);
   --color-ok-bg: oklch(96% 0.03 155);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-surface: oklch(19% 0.012 260);
-    --color-surface-raised: oklch(23% 0.014 260);
-    --color-line: oklch(31% 0.014 260);
-    --color-ink: oklch(94% 0.004 260);
-    --color-ink-soft: oklch(72% 0.012 260);
+    --color-surface: #0f1d24;
+    --color-surface-raised: #16272f;
+    --color-mist: #1c303a;
+    --color-line: #2b414b;
+    --color-ink: #eef3f2;
+    --color-ink-soft: #a9b8bc;
 
-    --color-danger: oklch(72% 0.16 25);
+    --color-hull: #0a151a;
+    --color-hull-mark: #12232b;
+
+    --color-danger: oklch(70% 0.17 25);
     --color-danger-bg: oklch(28% 0.06 25);
-    --color-warn: oklch(78% 0.13 75);
+    --color-warn: oklch(80% 0.14 80);
+    --color-warn-ink: oklch(84% 0.12 80);
     --color-warn-bg: oklch(28% 0.05 75);
-    --color-review: oklch(75% 0.12 265);
-    --color-review-bg: oklch(27% 0.05 265);
-    --color-ok: oklch(75% 0.12 155);
-    --color-ok-bg: oklch(26% 0.05 155);
+    --color-review: oklch(76% 0.12 265);
+    --color-review-bg: oklch(28% 0.05 265);
+    --color-ok: oklch(76% 0.12 155);
+    --color-ok-bg: oklch(27% 0.05 155);
   }
 }
 
 :root[data-theme="dark"] {
-  --color-surface: oklch(19% 0.012 260);
-  --color-surface-raised: oklch(23% 0.014 260);
-  --color-line: oklch(31% 0.014 260);
-  --color-ink: oklch(94% 0.004 260);
-  --color-ink-soft: oklch(72% 0.012 260);
+  --color-surface: #0f1d24;
+  --color-surface-raised: #16272f;
+  --color-mist: #1c303a;
+  --color-line: #2b414b;
+  --color-ink: #eef3f2;
+  --color-ink-soft: #a9b8bc;
 
-  --color-danger: oklch(72% 0.16 25);
+  --color-hull: #0a151a;
+  --color-hull-mark: #12232b;
+
+  --color-danger: oklch(70% 0.17 25);
   --color-danger-bg: oklch(28% 0.06 25);
-  --color-warn: oklch(78% 0.13 75);
+  --color-warn: oklch(80% 0.14 80);
+  --color-warn-ink: oklch(84% 0.12 80);
   --color-warn-bg: oklch(28% 0.05 75);
-  --color-review: oklch(75% 0.12 265);
-  --color-review-bg: oklch(27% 0.05 265);
-  --color-ok: oklch(75% 0.12 155);
-  --color-ok-bg: oklch(26% 0.05 155);
+  --color-review: oklch(76% 0.12 265);
+  --color-review-bg: oklch(28% 0.05 265);
+  --color-ok: oklch(76% 0.12 155);
+  --color-ok-bg: oklch(27% 0.05 155);
 }
 
 body {
   background: var(--color-surface);
   color: var(--color-ink);
+  font-family: var(--font-sans);
 }
 
-/* Respect a reduced-motion preference for the disclosure animations. */
+::selection {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* The wordmark and the load line beside it, wherever the name appears. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.brand svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ home page */
+
+.home {
+  --gutter: clamp(1rem, 4vw, 3rem);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.home a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.home h1,
+.home h2,
+.home h3 {
+  font-family: var(--font-display);
+  font-stretch: 82%;
+  font-weight: 700;
+  line-height: 1.04;
+  word-spacing: 0.1em;
+  text-wrap: balance;
+}
+.home-wrap {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.home-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+.home-top .signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.25rem;
+  text-decoration: underline;
+}
+
+.home-hero {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 4.5rem);
+  padding-block: clamp(2rem, 6vw, 5rem) clamp(3.5rem, 8vw, 6.5rem);
+}
+@media (min-width: 62rem) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .home-hero .home-sample {
+    margin-top: 0.75rem;
+  }
+}
+.home-hero h1 {
+  font-size: clamp(2.6rem, 1.3rem + 4.8vw, 4.6rem);
+  max-width: 14ch;
+}
+/* The headline is focused by the page after joining the waitlist (so reading starts there again); it is not a control, so it gets no ring. */
+.home-hero h1:focus-visible {
+  outline: none;
+}
+.home-sub {
+  margin-top: 1.25rem;
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-weight: 600;
+  font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.65rem);
+  line-height: 1.2;
+}
+.home-what {
+  margin-top: 1rem;
+  max-width: 36rem;
+}
+.home-status {
+  margin-top: 1.75rem;
+  max-width: 36rem;
+  color: var(--color-ink-soft);
+}
+.home-status strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.home-refused {
+  margin-top: 1.75rem;
+  max-width: 36rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--color-review-bg);
+}
+.home-invite {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+}
+.home-invite span {
+  font-weight: 700;
+}
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 120ms ease-out,
+    background-color 120ms ease-out;
+}
+.home-btn:hover {
+  background: color-mix(in oklab, var(--color-ink) 88%, var(--color-surface));
+}
+.home-btn:active {
+  transform: scale(0.98);
+}
+.home-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.home-fine {
+  margin-top: 0.9rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.home-fine a {
+  text-decoration: underline;
+}
+
+/* The waitlist: one field and one quieter button, under the way in for invited people. */
+.home-waitlist {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+  max-width: 36rem;
+}
+.home-waitlist > label {
+  display: block;
+  font-weight: 700;
+}
+.home-waitlist-row {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.home-waitlist-row .sb-input,
+.home-waitlist-row .sb-quiet {
+  min-height: 48px;
+  font-size: 1rem;
+}
+.home-waitlist-row .sb-quiet {
+  justify-content: center;
+}
+@media (min-width: 34rem) {
+  .home-waitlist-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+.home-waitlist .sb-error {
+  margin-top: 0.6rem;
+}
+/* Cloudflare's spam check. Empty unless Cloudflare needs the visitor to do something. */
+.home-turnstile:not(:empty) {
+  margin-top: 0.6rem;
+}
+/* After joining, the status line under the description says so. */
+.home-joined {
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--color-ok-bg);
+  color: var(--color-ink);
+}
+.home-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+/* The sample finding: the words of a real report, shown as a report shows them. */
+.home-sample figcaption {
+  margin-top: 0.9rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+  max-width: 30rem;
+}
+.home-finding {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow:
+    0 1px 0 rgb(19 37 46 / 0.04),
+    0 18px 36px -18px rgb(19 37 46 / 0.28);
+  font-size: 1rem;
+}
+.home-finding header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+.home-finding .grade {
+  background: var(--color-danger);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+.home-finding .item {
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.home-finding dl {
+  display: grid;
+  gap: 0.9rem;
+}
+.home-finding dt {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.home-finding dd {
+  margin-top: 0.15rem;
+}
+.home-finding code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--color-mist);
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+/* Below the waterline: how a review works. */
+.home-hull {
+  background: var(--color-hull);
+  color: var(--color-hull-text);
+  position: relative;
+  overflow: hidden;
+}
+.home-hull .home-wrap {
+  position: relative;
+  padding-block: clamp(3.5rem, 8vw, 6.5rem);
+}
+.home-hull h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.9rem);
+}
+/* The painted mark only shows where there is empty hull beside the steps, never behind text. */
+.home-loadline {
+  display: none;
+}
+@media (min-width: 72rem) {
+  .home-loadline {
+    display: block;
+    position: absolute;
+    left: calc(50% + 13rem);
+    top: 50%;
+    width: 26rem;
+    transform: translateY(-50%);
+    color: var(--color-hull-mark);
+    pointer-events: none;
+  }
+}
+.home-steps {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  max-width: 46rem;
+  position: relative;
+}
+.home-steps li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0 1.25rem;
+  padding-block: 1.4rem;
+  border-top: 1px solid var(--color-hull-line);
+}
+.home-steps li:last-child {
+  border-bottom: 1px solid var(--color-hull-line);
+}
+/* Draught marks: the numbers painted up a ship's hull to show how deep it sits. */
+.home-steps .mark {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 3.6rem;
+  line-height: 0.8;
+  font-variant-numeric: lining-nums;
+}
+.home-steps h3 {
+  font-size: 1.45rem;
+  font-stretch: 84%;
+  line-height: 1.15;
+}
+.home-steps p {
+  margin-top: 0.4rem;
+  color: var(--color-hull-soft);
+  max-width: 34rem;
+}
+@media (max-width: 30rem) {
+  .home-steps li {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: 0 0.9rem;
+  }
+  .home-steps .mark {
+    font-size: 2.8rem;
+  }
+}
+
+.home-limits {
+  padding-block: clamp(3.5rem, 8vw, 6.5rem);
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+.home-limits + .home-limits {
+  padding-top: 0;
+}
+@media (min-width: 62rem) {
+  .home-limits {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  }
+}
+.home-limits h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.9rem);
+  max-width: 12ch;
+}
+.home-prose {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 38rem;
+  font-size: 1.125rem;
+}
+
+.home-foot {
+  border-top: 1px solid var(--color-line);
+}
+.home-foot .home-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block: 1.5rem 2.5rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.home-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------- signed-in pages and reports
+ * Class names start with "sb-" so none of them can collide with a Tailwind
+ * utility of the same name.
+ */
+
+.sb-shell {
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: 1.25rem clamp(1rem, 4vw, 2rem) 4rem;
+  line-height: 1.55;
+}
+.sb-shell-wide {
+  max-width: 58rem;
+}
+.sb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+.sb-soft {
+  color: var(--color-ink-soft);
+}
+.sb-soft b,
+.sb-soft strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.sb-small {
+  font-size: 0.9375rem;
+}
+.sb-h1 {
+  font-family: var(--font-display);
+  font-stretch: 80%;
+  font-weight: 700;
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.4rem);
+  line-height: 1.08;
+  word-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+.sb-h2 {
+  font-family: var(--font-display);
+  font-stretch: 86%;
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  margin-top: 2.75rem;
+}
+.sb-lede {
+  margin-top: 0.6rem;
+  color: var(--color-ink-soft);
+  max-width: 38rem;
+}
+.sb-code,
+.sb-shell code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--color-mist);
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.sb-shell pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+.sb-shell a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* Paragraphs under a heading, as on the privacy notice. */
+.sb-prose {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+.sb-prose a,
+.sb-lede a {
+  text-decoration: underline;
+}
+
+/* Buttons. Dark is the main action; outlined is the quieter one; underlined text is the quietest. */
+.sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+.sb-btn:active {
+  transform: scale(0.98);
+}
+.sb-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sb-btn-danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+.sb-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.sb-quiet:hover {
+  background: var(--color-mist);
+}
+.sb-textbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  color: var(--color-ink-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.sb-textbtn:hover {
+  color: var(--color-ink);
+}
+.sb-textbtn-risky:hover {
+  color: var(--color-danger);
+}
+.sb-top .sb-textbtn {
+  text-decoration: none;
+  min-height: 44px;
+}
+@media (pointer: coarse) {
+  .sb-quiet,
+  .sb-textbtn {
+    min-height: 44px;
+  }
+}
+
+.sb-box {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+.sb-note {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--color-review-bg);
+}
+.sb-warned {
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--color-warn-bg);
+}
+.sb-error {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+/* A two-way choice. The chosen side is dark; blue stays reserved for "Needs your check". */
+.sb-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+.sb-seg button {
+  min-height: 38px;
+  padding: 0 0.9rem;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+.sb-seg button[aria-selected="true"],
+.sb-seg button[aria-checked="true"] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+@media (pointer: coarse) {
+  .sb-seg button {
+    min-height: 44px;
+  }
+}
+
+/* Text fields are 16px so phones do not zoom in on them. */
+.sb-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+.sb-input::placeholder {
+  color: var(--color-ink-soft);
+}
+
+/* A switch that looks like one. Dark means on; green stays reserved for "Checked". */
+.sb-switch {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+.sb-switch b {
+  display: block;
+  font-weight: 700;
+}
+.sb-switch small {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+  max-width: 30rem;
+}
+.sb-switch input {
+  appearance: none;
+  flex: none;
+  width: 2.9rem;
+  height: 1.7rem;
+  margin-top: 0.15rem;
+  border-radius: 999px;
+  background: var(--color-line);
+  position: relative;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+.sb-switch input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc(1.7rem - 6px);
+  height: calc(1.7rem - 6px);
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  box-shadow: 0 1px 2px rgb(19 37 46 / 0.3);
+  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sb-switch input:checked {
+  background: var(--color-ink);
+}
+.sb-switch input:checked::after {
+  transform: translateX(1.2rem);
+}
+.sb-switch input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sb-switch:has(input:disabled) {
+  cursor: default;
+}
+
+/* Status tags and grade badges: always an icon or words with the colour, never colour alone. */
+.sb-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sb-tag svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+.sb-tag-fix {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.sb-tag-yours {
+  background: var(--color-review-bg);
+  color: var(--color-review);
+}
+.sb-tag-plain {
+  background: var(--color-mist);
+  color: var(--color-ink-soft);
+}
+.sb-tag-pass {
+  background: var(--color-ok-bg);
+  color: var(--color-ok);
+}
+.sb-grade {
+  display: inline-flex;
+  flex: none;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sb-grade-high {
+  background: var(--color-danger);
+  color: #fff;
+}
+.sb-grade-medium {
+  background: var(--color-warn);
+  color: #2a1c00;
+}
+.sb-grade-low {
+  background: var(--color-mist);
+  color: var(--color-ink);
+}
+
+/* An inline question before something is deleted, in place of a browser pop-up. */
+.sb-confirm {
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  background: var(--color-mist);
+  display: grid;
+  gap: 0.75rem;
+}
+.sb-confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.sb-said {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-ok);
+}
+
+/* Something folding away or into place, with the list closing up around it. */
+.sb-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms ease-out;
+}
+.sb-fold > * {
+  overflow: hidden;
+  min-height: 0;
+}
+.sb-fold-away {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+/* Clearing a history: a line is drawn through the old result (the stroke of the logo) before it folds away. */
+.sb-strike {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% 1.5px;
+  transition: background-size 180ms ease-out;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.sb-struck {
+  background-size: 100% 1.5px;
+}
+
+/* The repositories page */
+.sb-list > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.sb-pick > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.7rem 0.7rem 1rem;
+}
+.sb-pick span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.sb-paste {
+  display: grid;
+  gap: 0.6rem;
+}
+@media (min-width: 34rem) {
+  .sb-paste {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+.sb-working {
+  margin-top: 1rem;
+  padding: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+/* The ring turns while a review runs. It shows no number: the page does not know how far the review is. */
+.sb-spin {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 4px solid var(--color-mist);
+  border-top-color: var(--color-ink);
+  animation: sb-turn 1s linear infinite;
+}
+.sb-spin-small {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-width: 3px;
+}
+@keyframes sb-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-spin {
+    animation: none;
+    border-color: var(--color-ink-soft);
+  }
+}
+.sb-settings {
+  margin-top: 0.9rem;
+  padding: 1.1rem;
+  display: grid;
+  gap: 1rem;
+}
+.sb-meter {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-mist);
+  overflow: hidden;
+  margin-top: 0.4rem;
+  max-width: 20rem;
+}
+.sb-meter i {
+  display: block;
+  height: 100%;
+  background: var(--color-ink);
+  border-radius: 999px;
+}
+.sb-repo {
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.sb-repo-main {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.2rem 0.75rem;
+  align-items: start;
+}
+.sb-repo-mark {
+  margin-top: 0.2rem;
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.sb-repo-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sb-repo-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+@media (min-width: 40rem) {
+  .sb-repo-main {
+    grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+  }
+  .sb-repo-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+.sb-repo-indent {
+  padding-left: 2.15rem;
+}
+.sb-foot {
+  margin-top: 2.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-line);
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+.sb-form {
+  margin-top: 0.5rem;
+  padding: 1.1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.sb-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+.sb-points {
+  margin-top: 1.75rem;
+  display: grid;
+  gap: 1.25rem;
+  max-width: 38rem;
+}
+.sb-points h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Back links and the "which review is this" line */
+.sb-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.sb-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 32px;
+}
+.sb-crumbs a:hover {
+  color: var(--color-ink);
+}
+
+/* A repository's history */
+.sb-reviews a {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.15rem 0.75rem;
+  padding: 0.95rem 1.1rem;
+  text-decoration: none;
+}
+.sb-reviews a:hover {
+  background: var(--color-mist);
+}
+.sb-reviews li:first-child a {
+  border-radius: 10px 10px 0 0;
+}
+.sb-reviews li:last-child a {
+  border-radius: 0 0 10px 10px;
+}
+.sb-reviews svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.15rem;
+}
+.sb-reviews b {
+  display: block;
+}
+.sb-reviews small {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+
+/* The report: summary */
+.sb-summary {
+  margin-top: 1.75rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.sb-summary h1 {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 2.75rem);
+  line-height: 1.05;
+}
+.sb-headline {
+  margin-top: 0.6rem;
+  font-size: 1.125rem;
+  max-width: 40rem;
+}
+.sb-stats {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+}
+@media (min-width: 40rem) {
+  .sb-stats {
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    gap: 1rem 3rem;
+  }
+}
+/* Big figures stay on one line and never grow past this size. */
+.sb-stats dd {
+  font-family: var(--font-display);
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: 2.75rem;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+/* The figure is shown above its label; in the page's structure the label still comes first. */
+.sb-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.sb-stats dt {
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.sb-stat-fix dd {
+  color: var(--color-danger);
+}
+.sb-stat-yours dd {
+  color: var(--color-review);
+}
+.sb-stat-ok dd {
+  color: var(--color-ok);
+}
+/* Problems by seriousness. Each part is also named in words under the bar. */
+.sb-split {
+  margin-top: 1.5rem;
+  max-width: 34rem;
+}
+.sb-bar {
+  display: flex;
+  height: 0.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-mist);
+  gap: 2px;
+}
+.sb-bar i,
+.sb-legend i {
+  display: block;
+}
+.sb-bar-high {
+  background: var(--color-danger);
+}
+.sb-bar-medium {
+  background: var(--color-warn);
+}
+.sb-bar-low {
+  background: var(--color-ink-soft);
+}
+.sb-legend {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.sb-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sb-legend i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+}
+.sb-explain {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+  max-width: 40rem;
+}
+.sb-explain b {
+  color: var(--color-ink);
+}
+.sb-controls {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.sb-controls .sb-push {
+  margin-left: auto;
+}
+
+/* The report: one list of modules with rules between, so the findings inside are the only boxes. */
+/* The summary above ends in a rule, which also serves as this list's top edge. */
+.sb-modules {
+  margin-top: 0;
+}
+.sb-modules > li {
+  border-bottom: 1px solid var(--color-line);
+}
+.sb-module-head {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+  padding: 1.1rem 0.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+.sb-module-head:hover .sb-module-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.sb-chev {
+  margin-top: 0.3rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--color-ink-soft);
+  transition: transform 150ms ease-out;
+}
+.sb-chev-open {
+  transform: rotate(90deg);
+}
+.sb-module-title {
+  display: block;
+  font-family: var(--font-display);
+  font-stretch: 86%;
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.sb-owasp {
+  display: inline-block;
+  margin-right: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-ink-soft);
+  vertical-align: 0.15em;
+}
+.sb-module-summary {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+  max-width: 44rem;
+}
+.sb-module-state {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+}
+.sb-counts {
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+@media (min-width: 48rem) {
+  .sb-module-head {
+    grid-template-columns: 1.4rem minmax(0, 1fr) 13.5rem;
+  }
+  .sb-module-state {
+    grid-column: 3;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+.sb-module-body {
+  padding: 0.25rem 0.25rem 1.75rem;
+  display: grid;
+  gap: 1.75rem;
+}
+@media (min-width: 48rem) {
+  .sb-module-body {
+    padding-left: 2.4rem;
+  }
+}
+.sb-part h3 {
+  font-family: var(--font-display);
+  font-stretch: 86%;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.sb-part-note {
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.sb-part-body {
+  margin-top: 0.75rem;
+}
+
+.sb-findings {
+  display: grid;
+  gap: 0.75rem;
+}
+.sb-finding {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: 1.1rem;
+}
+.sb-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.sb-finding-item {
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+}
+.sb-fields {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 44rem;
+}
+.sb-fields dt {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.sb-intended {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--color-line);
+  border-radius: 10px;
+  color: var(--color-ink-soft);
+}
+
+.sb-rows {
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+}
+.sb-rows-quiet {
+  background: none;
+  border-style: dashed;
+}
+.sb-row {
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.sb-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.sb-rows-quiet > li + li {
+  border-top-style: dashed;
+}
+.sb-row-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.sb-row-head h4,
+.sb-row-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.sb-row > p {
+  max-width: 44rem;
+}
+.sb-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 32px;
+  width: fit-content;
+  cursor: pointer;
+  color: var(--color-ink-soft);
+}
+.sb-tick input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-ok);
+}
+.sb-tick input:checked + span {
+  color: var(--color-ink);
+}
+@media (pointer: coarse) {
+  .sb-tick {
+    min-height: 44px;
+  }
+}
+.sb-leads {
+  border: 1px dashed var(--color-line);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.sb-leads ul {
+  display: grid;
+  gap: 0.6rem;
+}
+.sb-leads li {
+  display: grid;
+  gap: 0.3rem;
+}
+.sb-passed {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Detailed view: where a finding is, the line of code, and how it was found. */
+.sb-detail {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-line);
+}
+.sb-where {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--color-ink-soft);
+  overflow-wrap: anywhere;
+}
+.sb-pre {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--color-mist);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.sb-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.sb-path span {
+  background: var(--color-mist);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.sb-aside {
+  margin-top: 2rem;
+}
+.sb-aside-head {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1rem 1.1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.sb-aside-title {
+  display: block;
+  font-family: var(--font-display);
+  font-stretch: 86%;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.sb-aside ul {
+  border-top: 1px solid var(--color-line);
+}
+.sb-aside li {
+  padding: 0.9rem 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.sb-aside li + li {
+  border-top: 1px solid var(--color-line);
+}
+.sb-closing {
+  margin-top: 2rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
+  max-width: 44rem;
+}
+.sb-closing + .sb-closing {
+  margin-top: 0.5rem;
+}
+
+/* Respect a reduced-motion preference for every animation and transition. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

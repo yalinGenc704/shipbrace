@@ -50,6 +50,16 @@ export async function loadMe(): Promise<Me> {
 
 export const acceptNotice = (version: string) => send<{ ok?: boolean; error?: string }>("/api/notice", { version });
 export const pasteLink = (link: string) => send<PasteResult>("/api/repos", { link });
+
+/**
+  * Leaves an email address on the waitlist (no sign-in needed). `website` is a
+ * box people never see: whatever fills it in is not a person, and the server
+ * stores nothing for it. `check` is the Turnstile token (lib/turnstile.ts). A request that never arrives answers like a refusal.
+ */
+export const joinWaitlist = (email: string, website: string, check: string) =>
+  send<{ ok?: boolean; error?: string }>("/api/waitlist", { email, website, check }).catch(
+    (): { ok?: boolean; error?: string } => ({ ok: false }),
+  );
 export const setUpInstallation = (id: number) => send<{ ok?: boolean; error?: string }>(`/api/installations/${id}/setup`);
 
 /** Deletes the signed-in person's account; `confirm` is their own GitHub name, typed. */

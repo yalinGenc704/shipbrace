@@ -36,7 +36,7 @@ import { clearedSessionCookie, closeSession, cookieValue, openSession, readSessi
  */
 
 /** Bump when the notices change; everyone is asked again. */
-export const NOTICE_VERSION = "2026-11-10.1";
+export const NOTICE_VERSION = "2026-11-22.1";
 const REVIEWS_PER_HOUR = 10;
 /** The largest body any signed-in request may send, counted as it arrives. */
 const MAX_API_BYTES = 16 * 1024;
@@ -116,10 +116,10 @@ export const PER_MINUTE = { api: 60, attempts: 10 } as const;
  * the request goes through and the failure is logged: the review limits stay
  * exact regardless, so costs stay capped.
  */
-async function underLimit(counters: Env["RATE_COUNTER"], key: string, limit: number): Promise<boolean> {
+export async function underLimit(counters: Env["RATE_COUNTER"], key: string, limit: number, windowMs = 60_000): Promise<boolean> {
   if (!counters) return true;
   try {
-    return await counters.get(counters.idFromName(key)).hit(key, limit, 60_000);
+    return await counters.get(counters.idFromName(key)).hit(key, limit, windowMs);
   } catch (error) {
     console.error("rate counter did not answer; request let through:", error instanceof Error ? error.message : "unknown");
     return true;

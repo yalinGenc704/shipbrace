@@ -221,8 +221,9 @@ the server with the AI step, start it with an extra `--env-file` that sets
   explanation (what, why, fix, reasons, questions) is at most three sentences
   (`test/wording.test.ts`), names pages ("the page /x", "the action /x"),
   not GET/POST or files, and keeps code out of `fix`: the code-level step goes
-  in `fixDetail` (`Fix.detail`, `checkDetail`), shown as "Exact fix (paste
-  into your AI assistant)". Repo-derived text is passed through `cleanText`
+  in `fixDetail` (`Fix.detail`, `checkDetail`). Since 2026-11-22 the
+  dashboard and its Excel file do not show it (Murat: those texts are not
+  tested as fixes); the reviewer still writes it, unchanged. Repo-derived text is passed through `cleanText`
   (no invisible characters or line breaks, capped) because it is copied into
   AI assistants. Risks that can be right as they are (open pages, ownership)
   carry `mayBeIntended`; the dashboard's "This is intended" mark is per
