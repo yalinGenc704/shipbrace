@@ -4,10 +4,12 @@
  * keep working, including the report links in GitHub checks posted before the
  * move.
  *
- * A temporary redirect (302) for the first week: browsers keep a permanent one
- * for good, which would trap visitors in a loop if the move had to be undone.
- * Change it to 301 once the move has held (domain-move-plan-2026-11-29.md,
- * parent folder, step 7).
+ * A permanent redirect (301) since the evening of 2026-11-29. It was temporary
+ * (302) for the first hours, while the move could still have been undone: browsers keep a
+ * permanent one for good. Permanent also tells search engines to list the new
+ * address in place of the old ones. Undoing the move now would mean visitors'
+ * browsers still send them to shipbrace.com, so the bare domain has to keep
+ * answering.
  *
  * GitHub's push messages are the one exception. GitHub does not follow
  * redirects, so a message still addressed to the old host is passed on to the
@@ -47,6 +49,6 @@ export default {
         headers: { "content-type": "text/plain; charset=utf-8", "strict-transport-security": HSTS },
       });
     }
-    return new Response(null, { status: 302, headers: { location: `${SITE}${url.pathname}${url.search}`, "strict-transport-security": HSTS } });
+    return new Response(null, { status: 301, headers: { location: `${SITE}${url.pathname}${url.search}`, "strict-transport-security": HSTS } });
   },
 };
