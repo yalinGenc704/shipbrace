@@ -1,0 +1,5 @@
+# How to report a security problem in ShipBrace itself. Reports sent this way are private.
+Contact: https://github.com/yalinGenc704/shipbrace/security/advisories/new
+Expires: 2027-11-29T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://shipbrace.com/.well-known/security.txt

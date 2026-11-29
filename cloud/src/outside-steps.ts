@@ -1,3 +1,6 @@
+// The one small file, by path: the package's front door (`@shipbrace/guardrails`) would pull the whole
+// checker, parser included, into the Worker, and the package offers no narrower way in to this function.
+import { redact } from "../../packages/guardrails/src/util.ts";
 import { parseQuestions } from "@shipbrace/guardrails/cleaner-judge";
 import { ProposerRefusedError } from "@shipbrace/guardrails/proposer";
 
@@ -16,6 +19,43 @@ export const isOutsideStep = (step: string): step is OutsideStep => STEPS.has(st
  */
 export function mayAsk(allowed: readonly string[] | undefined, alreadyAsked: boolean, step: string): boolean {
   return !alreadyAsked && (allowed ?? []).includes(step);
+}
+
+/** How much of one risky line or page address is cleaned and sent on; the rest is dropped. The reviewer cuts lines at 200 itself, but not addresses. */
+const MAX_LINE = 400;
+
+/**
+ * The suggestion step's ask, with recognised secrets hidden in the two kinds
+ * of text the reviewer's side does not clean: the risky lines the rules found
+ * (`sinks[].expression`) and the page addresses as written in the code
+ * (`doors[].path`). A query, command or address with a key written into it
+ * would otherwise go to the AI provider as it stood, against what the notices
+ * say. The code excerpts are cleaned on the reviewer's side and are left
+ * alone here: cleaning text twice can remove more than the secret.
+ *
+ * Each piece is cut to `MAX_LINE` first: a page address arrives as it was
+ * written and can be as long as a file, and the cleaning patterns are slow on
+ * very long runs of text. A secret that the cut splits is not recognised
+ * (the same holds for the reviewer's own cut at 200), so "recognised" is the
+ * word the notices use. Fields of an unexpected shape are passed on as they
+ * are; a malformed ask fails when the request is built, and the step answers
+ * "failed".
+ */
+export function hideSecretsInLines(input: unknown): unknown {
+  if (!input || typeof input !== "object") return input;
+  const cleaned = (list: unknown, field: string): unknown =>
+    Array.isArray(list)
+      ? list.map((item: unknown) => {
+          const text = item && typeof item === "object" ? (item as Record<string, unknown>)[field] : undefined;
+          return typeof text === "string" ? { ...(item as object), [field]: redact(text.slice(0, MAX_LINE)) } : item;
+        })
+      : list;
+  const ask = input as { sinks?: unknown; doors?: unknown };
+  return {
+    ...input,
+    ...("sinks" in ask ? { sinks: cleaned(ask.sinks, "expression") } : {}),
+    ...("doors" in ask ? { doors: cleaned(ask.doors, "path") } : {}),
+  };
 }
 
 /** What the Worker sends back to the reviewer for one outside step. */

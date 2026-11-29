@@ -94,7 +94,7 @@ function Notice({ version, login }: { version: string; login: string }) {
   const lookupText =
     "The names and versions of the public packages your app uses are sent to OSV.dev, a free database of known flaws run by Google. Your code, your file names and private package names are never sent. Each GitHub account or organisation that installed ShipBrace has its own switch for this under Settings. It is on unless whoever manages that account switches it off.";
   const aiText =
-    "Offered only to some people while ShipBrace is in testing. Each GitHub account or organisation that installed ShipBrace has its own switch for it under Settings, and it is off until whoever manages that account switches it on. When it is on, your app's code files (up to about 60,000 characters per review, with recognised secrets removed), their names and a list of its pages are sent to Anthropic, the AI provider. The AI suggests places to check and reads any cleaning functions your app wrote itself. The report marks anything it says because of that as the AI's reading. The AI can be wrong.";
+    "Offered only to some people while ShipBrace is in testing. Each GitHub account or organisation that installed ShipBrace has its own switch for it under Settings, and it is off until whoever manages that account switches it on. When it is on, ShipBrace sends Anthropic, the AI provider, two requests per review, with recognised secrets removed. The first holds your app's code files (up to about 60,000 characters), their names, a list of its pages and the risky lines the rules found, and the AI suggests places to check. The second holds cleaning functions your app wrote itself and the line each is used on (up to about 130,000 characters), and the AI says whether they work. The report marks anything it says because of that as the AI's reading. The AI can be wrong.";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -129,7 +129,7 @@ function Notice({ version, login }: { version: string; login: string }) {
           "What's kept, and for how long",
           "Each review is kept for 90 days, with short excerpts of the code it is about and secrets removed. A repository's reviews are deleted sooner if you remove ShipBrace from it or uninstall ShipBrace on GitHub.",
         )}
-        {point("Who can see it", "Only the person who started a review and the repository's admins, while GitHub still lets them see the repository. ShipBrace asks GitHub every time a review is opened.")}
+        {point("Who can see it", "Only the person who started a review and the repository's admins, while GitHub still lets them see the repository. ShipBrace checks this with GitHub when a review is opened, using an answer at most five minutes old.")}
         {point("What a review is not", "A review reports what it was able to check. It is not a guarantee that your app is secure.")}
       </ul>
       <p className="sb-small sb-soft mt-7">
@@ -704,7 +704,7 @@ function Settings() {
             />
             <Switch
               label="AI-assisted review"
-              detail={data.data?.aiAvailable ? "Sends your app's code files, up to about 60,000 characters per review with secrets removed, their names and a list of its pages to Anthropic. The AI suggests places to check and reads your app's own cleaning functions. The report marks anything it says because of that as the AI's reading." : "Not available yet. Nothing is sent to an AI."}
+              detail={data.data?.aiAvailable ? "Sends Anthropic two requests per review, with recognised secrets removed: your app's code files (up to about 60,000 characters), their names, a list of its pages and the risky lines the rules found, then your app's own cleaning functions and the line each is used on (up to about 130,000 characters). The AI suggests places to check and says whether those functions work. The report marks anything it says because of that as the AI's reading, and the AI can be wrong." : "Not available yet. Nothing is sent to an AI."}
               on={inst.aiReview}
               disabled={!data.data?.aiAvailable}
               onChange={(on) => void flip(inst.id, { aiReview: on })}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanEmail, forgetOldWaitlist, joinWaitlist, KEEP_WAITLIST_DAYS, SITEVERIFY, waitlistRoutes, WAITLIST_PER_DAY } from "../src/waitlist.ts";
+import { cleanEmail, forgetOldWaitlist, fullToday, fullYesterday, joinWaitlist, KEEP_WAITLIST_DAYS, SITEVERIFY, waitlistRoutes, WAITLIST_PER_DAY } from "../src/waitlist.ts";
 import { fakeD1 } from "./fake-d1.ts";
 
 const SITE = "https://app.example";
@@ -78,15 +78,27 @@ test("something that fills in the hidden box is told all went well, and nothing 
   assert.equal(await count(db), 0);
 });
 
-test("a full day turns new addresses away with the same answer, so nobody learns who is listed", async () => {
+test("a full day says so to everyone alike, so nobody is told they joined when they did not, and nobody learns who is listed", async () => {
   const db = fakeD1();
+  assert.equal(await fullToday(db), false);
   for (let i = 0; i < WAITLIST_PER_DAY; i++) assert.equal(await joinWaitlist(db, `p${i}@example.com`), false);
-  assert.equal(await joinWaitlist(db, "late@example.com"), true, "full: told to the log only");
+  assert.equal(await joinWaitlist(db, "late@example.com"), true, "the insert itself holds the cap");
+  assert.equal(await fullToday(db), true);
   const listed = await send(db, { email: "p3@example.com" });
   const turnedAway = await send(db, { email: "later@example.com" });
+  const notAnAddress = await send(db, { email: "nonsense" });
+  assert.equal(turnedAway.status, 503);
   assert.equal(listed.status, turnedAway.status);
-  assert.deepEqual(await listed.json(), await turnedAway.json());
+  assert.equal(notAnAddress.status, turnedAway.status, "said before the address is looked at");
+  const said = await turnedAway.json();
+  assert.deepEqual(await listed.json(), said);
+  assert.deepEqual(said, { error: "The waitlist is full for today. Try again tomorrow." });
   assert.equal(await count(db), WAITLIST_PER_DAY, "nothing added past the cap");
+  // The owner hears about it the next night.
+  assert.equal(await fullYesterday(db), false);
+  await db.prepare("UPDATE waitlist SET added_on = date('now', '-1 day')").run();
+  assert.equal(await fullYesterday(db), true);
+  await db.prepare("UPDATE waitlist SET added_on = date('now')").run();
   // The next day there is room again.
   await db.prepare("UPDATE waitlist SET added_on = date('now', '-1 day')").run();
   assert.equal(await joinWaitlist(db, "late@example.com"), false);

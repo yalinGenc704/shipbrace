@@ -15,9 +15,10 @@ import type { Env } from "./env.ts";
  *    the page stops offering the form once someone has joined; only so many new addresses
  *    are taken in a day from everyone together, so the table cannot be
  *    flooded;
- *  - the answer is the same whether the address was new, already listed, or
- *    turned away because the day is full, and the same work is done each
- *    time, so nobody can use it to find out who signed up;
+ *  - the answer is the same whether the address was new or already listed,
+ *    and the same work is done each time, so nobody can use it to find out
+ *    who signed up; a day that is full says so to everyone alike, before the
+ *    address is looked at;
   *  - with TURNSTILE_SECRET set, Cloudflare Turnstile must say a person sent it;
  *  - nothing but the address and the day (not the time) is stored,
  *    addresses are never written to the log, and no address ever leaves
@@ -36,10 +37,9 @@ export const KEEP_WAITLIST_DAYS = 355;
 /** Tries per network per minute. A person needs one. */
 export const WAITLIST_PER_MINUTE = 3;
 /**
- * Tries per network per day. Counted in memory like the per-minute limit
- * (rate-counter.ts), so a counter Cloudflare puts to sleep after a quiet spell
- * starts again from zero: it slows a steady stream of junk, and the daily cap
- * on new addresses below still holds whatever happens.
+ * Tries per network per day. Kept in the counter's own storage (rate-counter.ts),
+ * so it holds across the quiet spells after which Cloudflare puts a counter to
+ * sleep. The daily cap on new addresses below holds whatever happens.
  */
 export const WAITLIST_PER_NETWORK_DAY = 10;
 /** New addresses taken per day (UTC), from everyone together. */
@@ -117,6 +117,20 @@ export function cleanEmail(input: unknown): string | null {
   return email;
 }
 
+/** True when today's share of new addresses is used up. Asked before the address is looked at. */
+export async function fullToday(db: D1Database): Promise<boolean> {
+  const today = await db.prepare("SELECT count(*) AS n FROM waitlist WHERE added_on = date('now')").first<{ n: number }>();
+  return (today?.n ?? 0) >= WAITLIST_PER_DAY;
+}
+
+/** True when yesterday's share was used up: the nightly job tells the owner, who may be looking at junk. */
+export async function fullYesterday(db: D1Database): Promise<boolean> {
+  const day = await db.prepare("SELECT count(*) AS n FROM waitlist WHERE added_on = date('now', '-1 day')").first<{ n: number }>();
+  return (day?.n ?? 0) >= WAITLIST_PER_DAY;
+}
+
+export const WAITLIST_FULL_ALERT = `SHIPBRACE-ALERT the waitlist took its daily limit of ${WAITLIST_PER_DAY} new addresses yesterday; later visitors were told it was full`;
+
 /**
  * Adds the address unless it is already there or today's share of new
  * addresses is used up. The same two statements run every time, whatever the
@@ -153,6 +167,7 @@ export function waitlistRoutes() {
     }
     const network = networkOf(c.req.header("cf-connecting-ip"));
     if (!(await underLimit(c.env.RATE_COUNTER, `waitlist:${network}`, WAITLIST_PER_MINUTE))) {
+      c.header("Retry-After", "60");
       return c.json({ error: "Too many tries. Wait a minute and try again." }, 429);
     }
     if (!(await underLimit(c.env.RATE_COUNTER, `waitlist-day:${network}`, WAITLIST_PER_NETWORK_DAY, 24 * 60 * 60_000))) {
@@ -162,6 +177,16 @@ export function waitlistRoutes() {
     // "website" is a box people never see. Something that fills it in is not a
     // person: it is told all went well, and nothing is stored.
     if (typeof body?.website === "string" && body.website !== "") return c.json({ ok: true });
+    // A full day is said plainly, to everyone alike and before the address is looked at, so one
+    // answer tells nothing about who is listed. (Someone who fills the day to one short of the
+    // limit could test one address a day; that costs hundreds of spam checks and shows up in the
+    // nightly alert.) It used to answer "ok" and store nothing, which told real people they had
+    // joined when they had not.
+    if (await fullToday(c.env.DB)) {
+      console.error("waitlist: today's share of new addresses is used up");
+      c.header("Retry-After", "3600");
+      return c.json({ error: "The waitlist is full for today. Try again tomorrow." }, 503);
+    }
     const email = cleanEmail(body?.email);
         if (!email) return c.json({ error: "That doesn't look like an email address. Check it for typos and try again." }, 400);
     // Cloudflare Turnstile: was this sent by a person? Checked after the
@@ -181,10 +206,9 @@ export function waitlistRoutes() {
     } else {
       console.error("waitlist: TURNSTILE_SECRET is not set; spam check skipped");
     }
-    // One answer for a new address, one already listed, and a full day alike.
-    // A full day is written to the log (fixed words, never the address) so the
-    // owner can see sign-ups being turned away.
-    if (await joinWaitlist(c.env.DB, email)) console.error("waitlist: today's share of new addresses is used up");
+    // One answer for a new address and one already listed. (A day that fills between the check
+    // above and here still answers "ok": the insert itself holds the cap.)
+    await joinWaitlist(c.env.DB, email);
     return c.json({ ok: true });
   });
 

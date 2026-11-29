@@ -19,7 +19,7 @@ import { d1History } from "./history-d1.ts";
 import { aiAllowedFor } from "./ai-access.ts";
 import { nextReset, reviewLimits, usedThisMonth } from "./limits.ts";
 import { record } from "./audit.ts";
-import { clearedSessionCookie, closeSession, cookieValue, openSession, readSession, sessionCookie, type Session } from "./session.ts";
+import { carriesSession, clearedSessionCookie, closeSession, cookieValue, openSession, readSession, sessionCookie, type Session } from "./session.ts";
 
 /**
  * Everything a signed-in person does: sign in and out, accept the notices,
@@ -39,8 +39,10 @@ import { clearedSessionCookie, closeSession, cookieValue, openSession, readSessi
  * Bump when the notices or the terms of service change in a way people must
  * agree to again; everyone is asked again. 2026-11-28.1: the notice step now
  * records agreement to the terms of service (app/src/components/Terms.tsx).
+ * 2026-11-29.1: the AI step is described as the two requests it is (the old
+ * text gave only the first one's size).
  */
-export const NOTICE_VERSION = "2026-11-28.1";
+export const NOTICE_VERSION = "2026-11-29.1";
 const REVIEWS_PER_HOUR = 10;
 /** The largest body any signed-in request may send, counted as it arrives. */
 const MAX_API_BYTES = 16 * 1024;
@@ -183,7 +185,10 @@ export function accountRoutes() {
   app.get("/auth/callback", async (c) => {
     if (!configured(c.env)) return c.text("Sign-in is not set up yet.", 503);
     if (!(await underLimit(c.env.RATE_COUNTER, `sign-in:${addressOf(c)}`, PER_MINUTE.attempts))) return c.text(TOO_MANY.error, 429);
-    const [expected, back] = (cookieValue(c.req.header("cookie"), STATE_COOKIE) ?? "").split(".");
+    // "<state>.<where to return>": cut at the first dot only, since the return address may hold dots.
+    const kept = cookieValue(c.req.header("cookie"), STATE_COOKIE) ?? "";
+    const cut = kept.indexOf(".");
+    const [expected, back] = cut < 0 ? [kept, ""] : [kept.slice(0, cut), kept.slice(cut + 1)];
     const state = c.req.query("state") ?? "";
     const code = c.req.query("code");
     // The state ties this callback to the sign-in this browser started; without
@@ -229,6 +234,9 @@ export function accountRoutes() {
     const current = session && allowed(c.env, session.githubId) ? session : null;
     // And nothing of theirs is kept: the session and its stored GitHub token go.
     if (session && !current) await closeSession(c.env.DB, c.req.header("cookie"));
+    // A sign-in cookie that no longer opens anything is taken back, so the browser stops sending it
+    // (the home page is sent with the stricter policy while one is carried: home-page.ts).
+    if (!current && carriesSession(c.req.header("cookie"))) c.header("Set-Cookie", clearedSessionCookie());
     if (!current && c.req.path === "/api/me") return c.json({ signedIn: false, noticeVersion: NOTICE_VERSION });
     if (!current) return c.json({ error: "Please sign in." }, 401);
     if (!(await underLimit(c.env.RATE_COUNTER, `api:${current.githubId}`, PER_MINUTE.api))) return c.json(TOO_MANY, 429);

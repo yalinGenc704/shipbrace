@@ -20,6 +20,8 @@ export async function emailAlert(
   email: SendEmail | undefined,
   to: string | undefined,
   line: string,
+  subject = "ShipBrace: refused attempts in the last 24 hours",
+  note = "This is ShipBrace's nightly check. It emails only when 5 or more attempts were refused in a day.",
 ): Promise<"sent" | "not set up"> {
   if (!email || !to?.trim()) return "not set up";
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,9 +31,9 @@ export async function emailAlert(
   const sending = email.send({
     from: { email: ALERT_SENDER, name: "ShipBrace alerts" },
     to: to.trim(),
-    subject: "ShipBrace: refused attempts in the last 24 hours",
-    // The line holds counts and fixed words only (audit.ts, alertLine).
-    text: `${line}\n\nThis is ShipBrace's nightly check. It emails only when 5 or more attempts were refused in a day.\n`,
+    subject,
+    // The line holds counts and fixed words only (audit.ts, alertLine; waitlist.ts, WAITLIST_FULL_ALERT).
+    text: `${line}\n\n${note}\n`,
   });
   try {
     await Promise.race([sending, timeout]);

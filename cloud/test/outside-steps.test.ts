@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ProposerRefusedError } from "@shipbrace/guardrails/proposer";
 import { aiAllowedFor, cleanerCheckOffered } from "../src/ai-access.ts";
-import { answerJudge, isOutsideStep, mayAsk, readCapped } from "../src/outside-steps.ts";
+import { answerJudge, hideSecretsInLines, isOutsideStep, mayAsk, readCapped } from "../src/outside-steps.ts";
 
 test("a review may use only the outside steps it was allowed, each once", () => {
   assert.equal(mayAsk(["lookup"], false, "lookup"), true);
@@ -117,4 +117,46 @@ test("a reviewer's request is cut off at the size limit, whatever size it claims
     request.headers.set("content-length", claimed);
     assert.equal(await readCapped(request, 10), null, JSON.stringify(claimed));
   }
+});
+
+test("the risky lines and page addresses in the suggestion ask are cleaned of secrets before they leave", () => {
+  // Built at runtime so this file holds nothing shaped like a real key.
+  const key = ["sk", "live", "4f9c2e7a1b3d5f60718293a4b5c6d7e8"].join("_");
+  const ask = {
+    doors: [
+      { id: "d1", method: "POST", path: `/hooks/${key}`, guards: ["requireUser"] },
+      { id: "d2", method: "GET", path: "/reviews/:id", guards: [] },
+    ],
+    excerpts: { "db.ts": "unchanged" },
+    sinks: [
+      { id: "s1", kind: "sql", location: { path: "db.ts", line: 3 }, expression: `db.query("SELECT 1", { apiKey: "${key}" })` },
+      { id: "s2", kind: "exec", location: { path: "run.ts", line: 9 }, expression: "exec(cmd)" },
+      { id: "s3", kind: "exec" },
+    ],
+  };
+  const cleaned = hideSecretsInLines(ask) as typeof ask;
+  assert.ok(!JSON.stringify(cleaned).includes(key), "the key is gone from lines and addresses");
+  assert.match(cleaned.sinks[0]!.expression!, /^db\.query\("SELECT 1", .*\[redacted\]/, "the code around it stays");
+  assert.match(cleaned.doors[0]!.path, /^\/hooks\/.*\[redacted\]/);
+  assert.equal(cleaned.doors[1]!.path, "/reviews/:id", "an ordinary address is untouched");
+  assert.equal(cleaned.sinks[1]!.expression, "exec(cmd)", "a line with no secret is untouched");
+  assert.deepEqual(cleaned.sinks[2], { id: "s3", kind: "exec" });
+  assert.deepEqual(cleaned.sinks[0]!.location, { path: "db.ts", line: 3 });
+  assert.deepEqual(cleaned.doors[0]!.guards, ["requireUser"]);
+  assert.deepEqual(cleaned.excerpts, ask.excerpts, "excerpts are cleaned on the other side and left alone here");
+  assert.ok(JSON.stringify(ask).includes(key), "the ask it was given is not changed in place");
+  // Shapes it does not know are passed on as they are.
+  for (const odd of [null, "text", 7, {}, { sinks: "none" }, { doors: 3 }]) assert.deepEqual(hideSecretsInLines(odd), odd);
+});
+
+test("a very long line is cut before it is cleaned, so cleaning cannot be made slow", () => {
+  const long = "secret".repeat(200_000);
+  const started = Date.now();
+  const cleaned = hideSecretsInLines({ sinks: [{ id: "s1", expression: long }], doors: [{ id: "d1", path: long }] }) as {
+    sinks: Array<{ expression: string }>;
+    doors: Array<{ path: string }>;
+  };
+  assert.ok(Date.now() - started < 1_000, "answered quickly");
+  assert.ok(cleaned.sinks[0]!.expression.length <= 400);
+  assert.ok(cleaned.doors[0]!.path.length <= 400);
 });

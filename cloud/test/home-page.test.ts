@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HOME_POLICY, homePage, isHomePage } from "../src/home-page.ts";
+import { HOME_POLICY, homePage, isHomePage, STRICT_POLICY } from "../src/home-page.ts";
 
 /** The site's files as Cloudflare served the home page on 29 November 2026: two policies and "noindex". */
 function filesAnswering(status = 200) {
@@ -30,12 +30,28 @@ test("the home page is sent with exactly one policy, the one that allows the spa
 
 test("the home page keeps every other security header and the file's own caching headers", async () => {
   const page = await homePage(new Request("https://example.test/"), filesAnswering());
-  for (const name of ["strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy", "cross-origin-opener-policy"]) {
+  for (const name of ["strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy", "cross-origin-opener-policy", "cross-origin-resource-policy", "permissions-policy"]) {
     assert.ok(page.headers.get(name), name);
   }
   assert.equal(page.headers.get("x-frame-options"), "DENY");
   assert.equal(page.headers.get("etag"), '"abc"');
   assert.equal(page.headers.get("content-type"), "text/html");
+});
+
+test("someone signed in gets the strict policy: their repositories and reports are on this address too", async () => {
+  const cookie = `__Host-shipbrace=${"a".repeat(43)}`;
+  const page = await homePage(new Request("https://example.test/", { headers: { cookie } }), filesAnswering());
+  assert.equal(page.headers.get("content-security-policy"), STRICT_POLICY);
+  assert.doesNotMatch(page.headers.get("content-security-policy")!, /challenges\.cloudflare\.com/);
+  // Something that is not shaped like a sign-in changes nothing.
+  const other = await homePage(new Request("https://example.test/", { headers: { cookie: "__Host-shipbrace=x; theme=dark" } }), filesAnswering());
+  assert.equal(other.headers.get("content-security-policy"), HOME_POLICY);
+});
+
+test("the answer is never shared between visitors or reused without asking again", async () => {
+  const page = await homePage(new Request("https://example.test/"), filesAnswering());
+  assert.equal(page.headers.get("cache-control"), "private, no-cache");
+  assert.match(page.headers.get("vary") ?? "", /cookie/i);
 });
 
 test("a 'not changed' answer keeps its status", async () => {

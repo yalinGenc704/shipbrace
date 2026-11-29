@@ -116,6 +116,35 @@ async function signIn(acceptNotice = true): Promise<string> {
 
 // --- signing in ---------------------------------------------------------------------
 
+test("a sign-in cookie that opens nothing is taken back, and nothing is sent when none came", async () => {
+  const dead = `__Host-shipbrace=${"a".repeat(43)}`;
+  for (const path of ["/api/me", "/api/repos"]) {
+    const answer = await call(path, {}, dead);
+    assert.match(answer.headers.get("set-cookie") ?? "", /^__Host-shipbrace=; .*Max-Age=0/, path);
+    assert.equal((await call(path)).headers.get("set-cookie"), null, `${path} without a cookie`);
+  }
+  // A real sign-in is left alone.
+  const cookie = await signIn();
+  assert.equal((await call("/api/me", {}, cookie)).headers.get("set-cookie"), null);
+});
+
+test("a return address that points to another site is not followed after sign-in", async () => {
+  const start = await call("/auth/login?return=/reviews/x");
+  const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
+  const back = await call(`/auth/callback?code=abc&state=${state}`, {}, `__Host-shipbrace-state=${state}.${encodeURIComponent("//evil.example/x")}`);
+  assert.equal(back.status, 302);
+  assert.equal(back.headers.get("location"), "/");
+});
+
+test("a return address with a dot in it is kept whole", async () => {
+  const start = await call("/auth/login?return=/reviews/a.b.c");
+  const stateCookie = start.headers.get("set-cookie")!.split(";")[0]!;
+  const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
+  const back = await call(`/auth/callback?code=abc&state=${state}`, {}, stateCookie);
+  assert.equal(back.status, 302);
+  assert.equal(back.headers.get("location"), "/reviews/a.b.c");
+});
+
 test("a sign-in that this browser did not start is refused", async () => {
   const start = await call("/auth/login");
   const stateCookie = start.headers.get("set-cookie")!.split(";")[0]!;

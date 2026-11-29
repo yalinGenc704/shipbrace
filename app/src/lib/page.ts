@@ -39,6 +39,9 @@ export function usePage(title: string | null, ready = true): void {
 export function useTitle(title: string | null): void {
   useEffect(() => {
     document.title = title ? `${title} · ShipBrace` : HOME_TITLE;
+    // The page file names the home page as the address to list. The privacy notice and the terms
+    // are listed under their own (public/sitemap.xml), so each page says where it is.
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", `${window.location.origin}${window.location.pathname}`);
   }, [title]);
 }
 
