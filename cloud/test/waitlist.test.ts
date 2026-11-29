@@ -251,7 +251,7 @@ test("a token made on another site, or by another form, is refused", async () =>
 
 test("on the live site, a missing secret closes the waitlist instead of skipping the check", async () => {
   const db = fakeD1();
-  const live = "https://app.shipbrace.com";
+  const live = "https://shipbrace.com";
   const answer = await waitlistRoutes().request(
     "/api/waitlist",
     { method: "POST", headers: { origin: live, "content-type": "application/json" }, body: JSON.stringify({ email: "ada@example.com" }) },

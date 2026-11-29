@@ -9,7 +9,7 @@
 
 /** The site key is public by design. Any other address (a local preview) gets Cloudflare's test key, which always passes. */
 export const TURNSTILE_SITE_KEY =
-  typeof window !== "undefined" && window.location.hostname === "app.shipbrace.com"
+  typeof window !== "undefined" && window.location.hostname === "shipbrace.com"
     ? "0x4AAAAAAGNztp_mklQQp_5l"
     : "1x00000000000000000000AA";
 

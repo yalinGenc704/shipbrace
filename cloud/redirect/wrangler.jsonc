@@ -1,4 +1,4 @@
-// shipbrace.com and www.shipbrace.com forward to the app (see index.ts).
+// app.shipbrace.com and www.shipbrace.com forward to the site on shipbrace.com (see index.ts).
 // Deploy with node_modules/.bin/wrangler and --config: `npx` would pick the
 // main app's config in cloud/.
 {
@@ -7,7 +7,7 @@
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "routes": [
-    { "pattern": "shipbrace.com", "custom_domain": true },
+    { "pattern": "app.shipbrace.com", "custom_domain": true },
     { "pattern": "www.shipbrace.com", "custom_domain": true }
   ]
 }

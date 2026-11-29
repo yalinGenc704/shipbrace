@@ -65,7 +65,9 @@ built for going live".
   assemble their keys at runtime. The README sample in
   `scaffold/src/modules/base.ts` that mentions a SQL example is no longer read
   as a query (2026-10-20).
-- **Live on Cloudflare since 2026-10-10** at https://app.shipbrace.com (chosen over a
+- **Live on Cloudflare since 2026-10-10** at https://app.shipbrace.com, moved to
+  https://shipbrace.com on 2026-11-29 (`cloud/redirect/` forwards app. and www.
+  and passes GitHub push messages through) (chosen over a
   rented server). Workers Paid plan. A push: the
   Worker checks the signature and queues it; the queue job (no retries)
   fetches the code, reviews it in a fresh `standard-1` reviewer container

@@ -20,7 +20,7 @@ whichever assistant they use and take care of the parts that need an expert:
 **security first**, then how the app is put together, then putting it online.
 
 > **Status (October 2026):** the security review is built and **running live
-> on Cloudflare** at [app.shipbrace.com](https://app.shipbrace.com) (invite-only
+> on Cloudflare** at [shipbrace.com](https://shipbrace.com) (invite-only
 > while in development). Sign-in with GitHub, paste-a-link reviews, automatic
 > reviews on every push, and private review history all work end to end.
 > Deployment of users' apps is not started yet. See [Status](#status).
@@ -32,7 +32,7 @@ whichever assistant they use and take care of the parts that need an expert:
 ```
  Developer / AI assistant ──push──▶ GitHub ──signed webhook──▶ Cloudflare Worker
                                                                    │  verify signature,
-       app.shipbrace.com                                           │  queue the push
+       shipbrace.com                                           │  queue the push
        sign in · paste a link ─────────────────────────────────▶  queue
        read reports                                                │
             ▲                                                      ▼
