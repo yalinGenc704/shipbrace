@@ -51,7 +51,9 @@ export function TermsPage() {
         <Part title="Who may use ShipBrace">
           <p>
             You must be 13 or older. If you are under 18, a parent or guardian must agree to these terms for you. If
-            ShipBrace learns that a user is under 13, it closes the account and deletes its data.
+            ShipBrace learns that a user is under 13, it closes the account and deletes it, with the reports that user
+            started in repositories they administer. In other people's repositories, their name is removed from the
+            reports they started, which are deleted after 90 days like every report.
           </p>
           <p>
             ShipBrace is free while it is in testing. If it later offers paid plans, only someone 18 or older can buy
@@ -92,7 +94,8 @@ export function TermsPage() {
 
         <Part title="The AI step">
           <p>
-            AI-assisted review is off unless it has been switched on for your account. When it is on, parts of your
+            AI-assisted review is off unless whoever manages the GitHub account or organisation that installed
+            ShipBrace has switched it on. When it is on, parts of your
             code are sent to Anthropic, the company that provides the AI model. The AI can be wrong. The report marks
             anything it says because of the AI's reading.
           </p>

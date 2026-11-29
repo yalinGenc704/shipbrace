@@ -116,7 +116,11 @@ function Notice({ version, login }: { version: string; login: string }) {
   return (
     <Shell title="Before your first review" login={login}>
       <h1 className="sb-h1">Before your first review</h1>
-      <p className="sb-lede">What ShipBrace does with your code, in full. Nothing below happens until you continue.</p>
+      <p className="sb-lede">
+        What ShipBrace does with your code, in full. Nothing below happens to a review you start until you continue.
+        Reviews of pushes to repositories that are already set up carry on until they are switched off or ShipBrace is
+        uninstalled on GitHub.
+      </p>
       <ul className="sb-points">
         {point("What ShipBrace reads", "The code in the repositories you connect, fetched from GitHub. ShipBrace reads it without running it, in a sealed container with no internet access.")}
         {point("What leaves ShipBrace", lookupText)}

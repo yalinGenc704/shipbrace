@@ -104,10 +104,12 @@ export function PrivacyPage() {
           <p>
             To check for known flaws, ShipBrace sends the names and versions of the public packages your app uses to
             OSV.dev, a free database run by Google. Your code, your file names and the names of private packages are not
-            sent. You can switch this off in Settings.
+            sent. Each GitHub account or organisation that installed ShipBrace has its own switch for this under
+            Settings, and whoever manages that account can switch it off.
           </p>
           <p>
-            AI-assisted review is off unless it has been switched on for your account. When it is on, ShipBrace sends
+            AI-assisted review is off unless whoever manages the GitHub account or organisation that installed
+            ShipBrace has switched it on. When it is on, ShipBrace sends
             Anthropic, the company that provides the AI model, your app's code files (up to about 60,000 characters per
             review, with recognised secrets removed), their names and a list of its pages.
           </p>
@@ -135,7 +137,9 @@ export function PrivacyPage() {
         <Part title="Children">
           <p>
             ShipBrace is for people 13 or older, and anyone under 18 needs a parent's or guardian's agreement. If
-            ShipBrace learns that a user is under 13, it closes the account and deletes its data.
+            ShipBrace learns that a user is under 13, it closes the account and deletes it, with the reports that user
+            started in repositories they administer. In other people's repositories, their name is removed from the
+            reports they started, which are deleted after 90 days like every report.
           </p>
         </Part>
 
