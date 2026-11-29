@@ -17,20 +17,11 @@
 # from challenges.cloudflare.com. Rules apply in file order, so these must
 # stay below the rule they change.
 #
-# The home page needs the same block twice. Cloudflare serves "/" from the
-# file /index.html and runs the rules for both paths, so "/*" was applied a
-# second time for /index.html: the live site (29 November 2026) answered "/"
-# with both policies, which together block the spam check's script, and with
-# "noindex". The /index.html block undoes that second pass. Addresses that
-# fall back to the page (/privacy, /reviews/x) are not affected by it: only a
-# request for "/" itself is matched as /index.html. Check with
-# `curl -sI https://<site>/` after a deploy: exactly one policy, no noindex.
+# On the live site this "/" rule did not detach the two headers (29 November
+# 2026: the home page got both policies and "noindex"), so the Worker now sends
+# "/" itself with the right headers (cloud/src/home-page.ts; "/" is in
+# run_worker_first in cloud/wrangler.jsonc). This rule stays as a fallback.
 /
-  ! X-Robots-Tag
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-
-/index.html
   ! X-Robots-Tag
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

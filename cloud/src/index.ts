@@ -12,6 +12,7 @@ import { forgetOldStarts } from "./limits.ts";
 import { reviewInContainer } from "./review-container.ts";
 import { forgetOldWaitlist, waitlistRoutes } from "./waitlist.ts";
 import { webhookBodyLimit } from "./webhook-limit.ts";
+import { homePage, isHomePage } from "./home-page.ts";
 
 export { ContainerProxy } from "@cloudflare/containers";
 export { Reviewer } from "./reviewer.ts";
@@ -107,7 +108,9 @@ function reviewDeps(env: Env, job: PushJob): ReviewDeps {
 const KEEP_DAYS = 90;
 
 export default {
-  fetch: app.fetch,
+  // The home page's headers are set in code (src/home-page.ts); everything else the Worker sees is /api or /auth.
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) =>
+    isHomePage(request) ? homePage(request, env.ASSETS) : app.fetch(request, env, ctx),
 
   /**
    * Nightly: old reviews, finished sign-ins, spent rate-limit records,
