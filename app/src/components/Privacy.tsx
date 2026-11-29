@@ -109,9 +109,11 @@ export function PrivacyPage() {
           </p>
           <p>
             AI-assisted review is off unless whoever manages the GitHub account or organisation that installed
-            ShipBrace has switched it on. When it is on, ShipBrace sends
-            Anthropic, the company that provides the AI model, your app's code files (up to about 60,000 characters per
-            review, with recognised secrets removed), their names and a list of its pages.
+            ShipBrace has switched it on. When it is on, ShipBrace sends Anthropic, the company that provides the AI
+            model, two requests per review, with recognised secrets removed. The first holds your app's code files (up
+            to about 60,000 characters), their names, a list of its pages and the risky lines the rules found. The
+            second holds cleaning functions your app wrote itself and the line each is used on (up to about 130,000
+            characters).
           </p>
         </Part>
 

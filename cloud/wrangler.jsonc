@@ -83,8 +83,9 @@
   "durable_objects": {
     "bindings": [
       { "name": "REVIEWER", "class_name": "Reviewer" },
-      // Exact per-minute limits: 60 requests per signed-in person, 10 sign-in
-      // attempts or pasted links (src/rate-counter.ts, src/accounts.ts).
+      // Exact limits: per minute, 60 requests per signed-in person and 10 sign-in
+      // attempts or pasted links; per day, 10 waitlist tries per network, kept in
+      // the counter's storage (src/rate-counter.ts, src/accounts.ts, src/waitlist.ts).
       { "name": "RATE_COUNTER", "class_name": "RateCounter" }
     ]
   },

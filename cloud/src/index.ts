@@ -10,7 +10,7 @@ import type { Env } from "./env.ts";
 import { d1History } from "./history-d1.ts";
 import { forgetOldStarts } from "./limits.ts";
 import { reviewInContainer } from "./review-container.ts";
-import { forgetOldWaitlist, waitlistRoutes } from "./waitlist.ts";
+import { forgetOldWaitlist, fullYesterday, WAITLIST_FULL_ALERT, waitlistRoutes } from "./waitlist.ts";
 import { webhookBodyLimit } from "./webhook-limit.ts";
 import { homePage, isHomePage } from "./home-page.ts";
 
@@ -47,6 +47,8 @@ app.use(
 app.use("*", async (c, next) => {
   await next();
   c.header("X-Robots-Tag", "noindex");
+  // And none is to be kept by a browser or anything in between: they say who is signed in.
+  c.header("Cache-Control", "no-store");
 });
 
 // Nothing about the deployment: anyone can call this.
@@ -134,6 +136,25 @@ export default {
       }
     } catch (error) {
       console.error("could not count refused attempts:", error instanceof Error ? error.message : "");
+    }
+    // The same for a waitlist that took its daily limit: a sign of junk sign-ups, and real people turned away.
+    try {
+      if (await fullYesterday(env.DB)) {
+        console.error(WAITLIST_FULL_ALERT);
+        try {
+          await emailAlert(
+            env.EMAIL,
+            env.ALERT_EMAIL,
+            WAITLIST_FULL_ALERT,
+            "ShipBrace: the waitlist was full yesterday",
+            "This is ShipBrace's nightly check. Look at yesterday's addresses before writing to the list: a full day can mean junk sign-ups.",
+          );
+        } catch (error) {
+          console.error("could not email the alert:", error instanceof Error ? error.message : "");
+        }
+      }
+    } catch (error) {
+      console.error("could not count the waitlist:", error instanceof Error ? error.message : "");
     }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM reviews WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)").bind(`-${KEEP_DAYS} days`),

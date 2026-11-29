@@ -5,7 +5,7 @@ import { createOsvSource } from "@shipbrace/guardrails/vulnerabilities";
 import { Container, type OutboundHandlerContext } from "@cloudflare/containers";
 import { cleanerCheckOffered } from "./ai-access.ts";
 import type { Env } from "./env.ts";
-import { answerJudge, isOutsideStep, mayAsk, readCapped, type OutsideStep } from "./outside-steps.ts";
+import { answerJudge, hideSecretsInLines, isOutsideStep, mayAsk, readCapped, type OutsideStep } from "./outside-steps.ts";
 
 /**
  * The review container: one per review, started for it and destroyed after.
@@ -77,7 +77,7 @@ async function answer(request: Request, env: Env, ctx: OutboundHandlerContext): 
       // one retry, and no single try outlasts the review's own time limit.
       const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: PROPOSE_TIMEOUT_MS, maxRetries: 1 });
       const proposer = createClaudeProposer(client as never);
-      return reply({ value: await proposer.propose(input as never) });
+      return reply({ value: await proposer.propose(hideSecretsInLines(input) as never) });
     } catch (error) {
       return reply({ error: error instanceof ProposerRefusedError ? "refused" : "failed" }, 502);
     }

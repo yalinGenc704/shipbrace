@@ -8,6 +8,8 @@
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   X-Robots-Tag: noindex
 
 # The home page, the privacy notice and the terms are the addresses search engines may
@@ -31,3 +33,31 @@
 
 /terms
   ! X-Robots-Tag
+
+# The icons and the preview picture are fetched by search engines and by the
+# apps that show a link's preview, from other sites: no "noindex" (Google does
+# not use an icon it may not index), and other sites may embed them.
+/favicon.svg
+  ! X-Robots-Tag
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/icon-48.png
+  ! X-Robots-Tag
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/icon-192.png
+  ! X-Robots-Tag
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/apple-touch-icon.png
+  ! X-Robots-Tag
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/preview.png
+  ! X-Robots-Tag
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin

@@ -154,6 +154,24 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    callback, setup, webhook and homepage addresses are changed to the new host
    as part of the move (`domain-move-plan-2026-11-29.md`, parent folder, has
    the order). Everyone signs in once more.
+   **After the full audit of 2026-11-29 (nothing above low; the report is
+   kept outside this public repository):** the notices describe the AI step
+   as the two requests it is (`NOTICE_VERSION` `2026-11-29.1`, so everyone
+   accepts once more); the waitlist's per-day limit per network survives the
+   counter going to sleep (`rate-counter.ts` keeps long windows in its own
+   storage), a full day answers "full for today" to everyone alike and
+   before the address is looked at, and the nightly job tells the owner;
+   a signed-in request for `/` gets the strict policy; a sign-in cookie that
+   opens nothing is taken back; every `/api` and `/auth` answer says
+   `no-store`; `Permissions-Policy` and `Cross-Origin-Resource-Policy` on
+   every page and file; the forwarding Worker sends its own HSTS header;
+   `/.well-known/security.txt`; a return address with a dot in it survives
+   sign-in; `chart.js` and `react-chartjs-2` are gone. **For search engines:**
+   PNG icons and an Apple touch icon beside the SVG, `/sitemap.xml` (named in
+   `robots.txt`), the site's name as structured data, and a preview picture
+   for shared links (`/preview.png`); icons and the picture carry no
+   "noindex". Before opening to everyone: a block list, so "ShipBrace can
+   close an account" in the terms still holds without the invite list.
    **Offered, not started:** a real percentage while a review runs (needs
    the review to report its progress from `cloud/` and `server/`). **Planned,
    not built:** a "Send feedback" button on the repositories page (signed-in

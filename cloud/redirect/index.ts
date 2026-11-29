@@ -21,6 +21,8 @@
  */
 const SITE = "https://shipbrace.com";
 const WEBHOOK = "/api/github/webhook";
+/** The old hosts say it themselves, for someone who opens an old link and has never visited the new address. */
+const HSTS = "max-age=15552000; includeSubDomains";
 
 /** The headers GitHub's push messages need: what the message is, and its signature. */
 function githubHeaders(from: Headers): Headers {
@@ -42,9 +44,9 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("ShipBrace has moved to https://shipbrace.com. Reload the page there and try again.\n", {
         status: 410,
-        headers: { "content-type": "text/plain; charset=utf-8" },
+        headers: { "content-type": "text/plain; charset=utf-8", "strict-transport-security": HSTS },
       });
     }
-    return Response.redirect(`${SITE}${url.pathname}${url.search}`, 302);
+    return new Response(null, { status: 302, headers: { location: `${SITE}${url.pathname}${url.search}`, "strict-transport-security": HSTS } });
   },
 };

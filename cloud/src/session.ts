@@ -28,6 +28,11 @@ export function sessionCookie(value: string, maxAgeSeconds = SESSION_DAYS * 8640
   return `${SESSION_COOKIE}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
 }
 
+/** Whether the request carries something shaped like a sign-in. Not proof of one: for choosing headers only. */
+export function carriesSession(cookieHeader: string | null | undefined): boolean {
+  return /^[A-Za-z0-9_-]{43}$/.test(cookieValue(cookieHeader, SESSION_COOKIE) ?? "");
+}
+
 export const clearedSessionCookie = () => `${SESSION_COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
 
 export function cookieValue(header: string | null | undefined, name: string): string | null {
