@@ -1,6 +1,6 @@
 import type { Risk } from "@shipbrace/guardrails";
 import type { Mode } from "../lib/review.ts";
-import { Field, GradeBadge } from "./ui.tsx";
+import { CodeBox, Field, GradeBadge } from "./ui.tsx";
 
 /**
  * One confirmed risk, in the three parts a reader needs to act:
@@ -87,9 +87,7 @@ function Evidence({ risk }: { risk: Risk }) {
         </p>
       )}
       {risk.location?.excerpt && (
-        <pre className="sb-pre">
-          <code>{risk.location.excerpt}</code>
-        </pre>
+        <CodeBox>{risk.location.excerpt}</CodeBox>
       )}
 
       {risk.evidence && (

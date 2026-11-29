@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Mode } from "../lib/review.ts";
 import type { ReviewedState } from "../lib/reviewed.ts";
 import { RiskCard } from "./RiskCard.tsx";
-import { Checkbox, Chevron, StatusPill } from "./ui.tsx";
+import { Checkbox, Chevron, CodeBox, StatusPill } from "./ui.tsx";
 
 const GRADE_ORDER: Record<Grade, number> = { high: 0, medium: 1, low: 2 };
 
@@ -280,9 +280,7 @@ function Leads({ leads, mode }: { leads: Unproven[]; mode: Mode }) {
                 <p className="sb-where">
                   {lead.location.path}:{lead.location.line}
                 </p>
-                <pre className="sb-pre">
-                  <code>{lead.location.excerpt}</code>
-                </pre>
+                <CodeBox>{lead.location.excerpt}</CodeBox>
               </div>
             )}
           </li>

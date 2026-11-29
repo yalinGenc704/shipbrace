@@ -1,6 +1,7 @@
 import type { Grade, ItemStatus } from "@shipbrace/guardrails";
 import { AlertTriangle, ChevronRight, CircleCheck, CircleHelp, CircleSlash, ListChecks } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { focusMain, useTitle } from "../lib/page.ts";
 
 /**
  * Status vocabulary, in the words a non-technical reader needs.
@@ -47,7 +48,60 @@ export function GradeBadge({ grade }: { grade: Grade }) {
 }
 
 /** A one-line "working on it" message, used while a page loads. */
+/**
+ * The first thing the Tab key reaches on every page: a way past the logo and
+ * the links at the top, straight to the page itself. Hidden until it has focus.
+ */
+export function SkipLink() {
+  return (
+    <a
+      href="#main"
+      className="sb-skip"
+      onClick={(event) => {
+        event.preventDefault();
+        focusMain();
+      }}
+    >
+      Skip to content
+    </a>
+  );
+}
+
+/** The page itself, as opposed to the logo and links above it. Screen readers can jump straight here. */
+export function Main({ children }: { children: ReactNode }) {
+  return (
+    <main id="main" tabIndex={-1}>
+      {children}
+    </main>
+  );
+}
+
+/**
+ * A code excerpt. A long line scrolls sideways inside the box, and a box that
+ * scrolls must be reachable by keyboard to be scrolled with the arrow keys,
+ * so it becomes a stop for the Tab key only while it does scroll.
+ */
+export function CodeBox({ children }: { children: string }) {
+  const box = useRef<HTMLPreElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth);
+    check();
+    const watcher = new ResizeObserver(check);
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, [children]);
+  return (
+    <pre ref={box} className="sb-pre" {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Code, scrolls sideways" } : {})}>
+      <code>{children}</code>
+    </pre>
+  );
+}
+
 export function Loading({ children }: { children: ReactNode }) {
+  useTitle("Loading");
   return (
     <p className="flex items-center gap-3 p-8 text-ink-soft" role="status">
       <span className="sb-spin sb-spin-small" aria-hidden />

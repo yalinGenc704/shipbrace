@@ -81,9 +81,9 @@ export function Summary({
           detailed one only adds locations and traced paths, so switching can
           never surface a problem the simpler view was hiding.
         */}
-        <div role="radiogroup" aria-label="How much detail to show" className="sb-seg">
+        <div role="group" aria-label="How much detail to show" className="sb-seg">
           {(["essentials", "detailed"] as const).map((value) => (
-            <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => onModeChange(value)}>
+            <button key={value} type="button" aria-pressed={mode === value} onClick={() => onModeChange(value)}>
               {MODE_LABEL[value]}
             </button>
           ))}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { joinWaitlist, signInUrl } from "../lib/account.ts";
+import { usePage } from "../lib/page.ts";
 import { currentTheme } from "../lib/theme.ts";
 import { loadTurnstile, TURNSTILE_SITE_KEY } from "../lib/turnstile.ts";
 import { Brand } from "./brand.tsx";
+import { SkipLink } from "./ui.tsx";
 
 /**
  * The home page: what anyone sees before signing in.
@@ -18,6 +20,7 @@ import { Brand } from "./brand.tsx";
 export function Landing({ inviteOnly = false }: { inviteOnly?: boolean }) {
   const [joined, setJoined] = useState(alreadyJoined);
   const top = useRef<HTMLHeadingElement>(null);
+  usePage(null);
 
   /** After joining: back to the top of the page, where the status line now says so. */
   function onJoined() {
@@ -31,6 +34,7 @@ export function Landing({ inviteOnly = false }: { inviteOnly?: boolean }) {
 
   return (
     <div className="home">
+      <SkipLink />
       <div className="home-wrap">
         <header className="home-top">
           <Brand href="/" />
@@ -39,7 +43,7 @@ export function Landing({ inviteOnly = false }: { inviteOnly?: boolean }) {
           </a>
         </header>
 
-        <main>
+        <main id="main" tabIndex={-1}>
           <section className="home-hero">
             <div>
               <h1 ref={top} tabIndex={-1}>

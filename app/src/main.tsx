@@ -13,6 +13,8 @@ import { SetupPage } from "./components/Home.tsx";
 import { HistoryPage, StoredReviewPage } from "./components/HistoryPages.tsx";
 import { PrivacyPage } from "./components/Privacy.tsx";
 import { ReviewPage } from "./components/ReviewPage.tsx";
+import { Main, SkipLink } from "./components/ui.tsx";
+import { usePage } from "./lib/page.ts";
 import "./styles.css";
 
 /**
@@ -20,17 +22,21 @@ import "./styles.css";
  * instead of showing the front page as if it were what was asked for.
  */
 function NotFound() {
+  usePage("Page not found");
   return (
-    <main className="sb-shell">
+    <div className="sb-shell">
+      <SkipLink />
       <header className="sb-top">
         <Brand href="/" />
       </header>
-      <h1 className="sb-h1">This page doesn't exist</h1>
-      <p className="sb-lede">The address may be mistyped, or the report it pointed to may have been deleted.</p>
-      <a href="/" className="sb-btn mt-6">
-        Go to the front page
-      </a>
-    </main>
+      <Main>
+        <h1 className="sb-h1">This page doesn't exist</h1>
+        <p className="sb-lede">The address may be mistyped, or the report it pointed to may have been deleted.</p>
+        <a href="/" className="sb-btn mt-6">
+          Go to the front page
+        </a>
+      </Main>
+    </div>
   );
 }
 

@@ -6,7 +6,8 @@ import { loadReview } from "../lib/review.ts";
 import { useReviewed } from "../lib/reviewed.ts";
 import { Home } from "./Home.tsx";
 import { checklistKey, liveRisks, ModuleCard } from "./ModuleCard.tsx";
-import { Chevron, Loading, StatusPill } from "./ui.tsx";
+import { Page, usePage } from "../lib/page.ts";
+import { Chevron, Loading, Main, SkipLink, StatusPill } from "./ui.tsx";
 import { Summary } from "./Summary.tsx";
 
 export function ReviewPage() {
@@ -21,9 +22,13 @@ export function ReviewPage() {
 
   if (error || !review) {
     return (
-      <p className="sb-error p-8" role="alert">
-        The review could not be loaded. Nothing has been checked, so do not treat this as a pass.
-      </p>
+      <Page title="The review could not be loaded">
+        <Main>
+          <p className="sb-error p-8" role="alert">
+            The review could not be loaded. Nothing has been checked, so do not treat this as a pass.
+          </p>
+        </Main>
+      </Page>
     );
   }
 
@@ -32,9 +37,11 @@ export function ReviewPage() {
 
 /**
  * One review, wherever it came from: computed just now, or kept from a push.
- * `context` sits above it and says which review this is.
+ * `top` is the logo and the links back; `context` starts the page itself and
+ * says which review this is. `title` names it in the browser tab.
  */
-export function ReviewView({ review, context }: { review: ReviewResult; context?: ReactNode }) {
+export function ReviewView({ review, top, context, title = "Security review" }: { review: ReviewResult; top?: ReactNode; context?: ReactNode; title?: string }) {
+  usePage(title);
   const [mode, setMode] = useState<Mode>("essentials");
   const reviewed = useReviewed();
 
@@ -64,6 +71,9 @@ export function ReviewView({ review, context }: { review: ReviewResult; context?
 
   return (
     <div className="sb-shell sb-shell-wide">
+      <SkipLink />
+      {top}
+      <Main>
       {context}
       <Summary
         review={review}
@@ -104,6 +114,7 @@ export function ReviewView({ review, context }: { review: ReviewResult; context?
       </p>
       <ModelNote model={review.stats.model} made={review.stats.proposalsMade} confirmed={review.stats.proposalsConfirmed} />
       <CleanerNote cleaners={review.stats.cleaners} />
+      </Main>
     </div>
   );
 }

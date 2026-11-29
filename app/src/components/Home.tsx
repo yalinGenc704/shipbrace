@@ -22,10 +22,11 @@ import {
   type PasteResult,
 } from "../lib/account.ts";
 import { formatWhen } from "../lib/history.ts";
+import { usePage } from "../lib/page.ts";
 import { currentTheme, setTheme } from "../lib/theme.ts";
 import { Brand } from "./brand.tsx";
 import { Landing } from "./Landing.tsx";
-import { Confirm, Loading } from "./ui.tsx";
+import { Confirm, Loading, Main, SkipLink } from "./ui.tsx";
 
 /**
  * The hosted front page: sign in with GitHub, accept the notices once, then
@@ -38,7 +39,7 @@ export function Home() {
   if (me.isPending) return <Loading>Loading…</Loading>;
   if (me.error || !me.data) {
     return (
-      <Shell>
+      <Shell title="ShipBrace could not be reached">
         <p className="sb-error" role="alert">
           ShipBrace could not be reached. Please try again in a moment.
         </p>
@@ -50,9 +51,11 @@ export function Home() {
   return <Paste login={me.data.login} />;
 }
 
-function Shell({ children, login }: { children: ReactNode; login?: string }) {
+function Shell({ children, login, title }: { children: ReactNode; login?: string; title: string }) {
+  usePage(title);
   return (
     <div className="sb-shell">
+      <SkipLink />
       <header className="sb-top">
         <Brand href="/" />
         {login && (
@@ -61,7 +64,7 @@ function Shell({ children, login }: { children: ReactNode; login?: string }) {
           </button>
         )}
       </header>
-      {children}
+      <Main>{children}</Main>
     </div>
   );
 }
@@ -103,7 +106,7 @@ function Notice({ version }: { version: string }) {
   );
 
   return (
-    <Shell>
+    <Shell title="Before your first review">
       <h1 className="sb-h1">Before your first review</h1>
       <p className="sb-lede">What ShipBrace does with your code, in full. Nothing below happens until you continue.</p>
       <ul className="sb-points">
@@ -245,7 +248,7 @@ function Paste({ login }: { login: string }) {
   }, []);
 
   return (
-    <Shell login={login}>
+    <Shell login={login} title="Your repositories">
       <h1 className="sb-h1">Review a repository</h1>
       {!repos.isPending && list.length === 0 && repos.data?.installUrl && (
         <div className="sb-box mt-5 p-4">
@@ -259,9 +262,9 @@ function Paste({ login }: { login: string }) {
         </div>
       )}
       {list.length > 0 && (
-        <div className="sb-seg mt-5" role="tablist">
+        <div className="sb-seg mt-5" role="group" aria-label="How to choose a repository">
           {(["pick", "paste"] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={(m === "pick") === picking} onClick={() => setMode(m)}>
+            <button key={m} type="button" aria-pressed={(m === "pick") === picking} onClick={() => setMode(m)}>
               {m === "pick" ? "Your repositories" : "Paste a link"}
             </button>
           ))}
@@ -723,7 +726,7 @@ export function SetupPage() {
   // Nothing is set up until the person asks: a link alone must not change anything.
   if (state === "ready") {
     return (
-      <Shell>
+      <Shell title="Finish setup">
         <h1 className="sb-h1">Finish setting up ShipBrace</h1>
         <p className="sb-lede">ShipBrace will review every change pushed to the repositories you chose on GitHub.</p>
         <button
@@ -741,7 +744,7 @@ export function SetupPage() {
     );
   }
   return (
-    <Shell>
+    <Shell title={state === "done" ? "ShipBrace is set up" : "Setup didn't finish"}>
       <h1 className="sb-h1">{state === "done" ? "ShipBrace is set up" : "Setup didn't finish"}</h1>
       <p className="sb-lede">
         {state === "done"

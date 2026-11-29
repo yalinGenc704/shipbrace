@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ChevronLeft, CircleCheck, CircleHelp } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatWhen, loadHistory, loadStoredReview, NotFound, type Conclusion } from "../lib/history.ts";
+import { Page, usePage } from "../lib/page.ts";
 import { Brand } from "./brand.tsx";
 import { ReviewView } from "./ReviewPage.tsx";
-import { Loading } from "./ui.tsx";
+import { Loading, Main, SkipLink } from "./ui.tsx";
 
 /**
  * A review kept from a push, at the address the GitHub check links to.
@@ -23,7 +24,7 @@ export function StoredReviewPage({ id }: { id: string }) {
   if (isPending) return <Loading>Loading the review…</Loading>;
   if (error || !data) {
     return (
-      <Problem>
+      <Problem title="This review can't be opened">
         {error instanceof NotFound
           ? "There is no review here that you can open. Check that the link was copied in full and that you signed in with the right GitHub account. Only the person who started a review and the repository's admins can open it."
           : "The review could not be loaded, so nothing here has been checked. Reload the page to try again, and don't treat this as a pass."}
@@ -37,7 +38,8 @@ export function StoredReviewPage({ id }: { id: string }) {
   return (
     <ReviewView
       review={data.result}
-      context={
+      title={`Security review of ${owner}/${name}`}
+      top={
         <div className="grid gap-3">
           <header className="sb-top mb-3!">
             <Brand href="/" />
@@ -48,6 +50,10 @@ export function StoredReviewPage({ id }: { id: string }) {
               All reviews of {owner}/{name}
             </Link>
           </nav>
+        </div>
+      }
+      context={
+        <div className="mt-3 grid gap-3">
           <p className="sb-small sb-soft">
             {owner}/{name} at commit <code className="text-ink">{data.commitSha.slice(0, 7)}</code>, reviewed{" "}
             {formatWhen(data.createdAt)}. Later changes are not included.
@@ -75,7 +81,7 @@ export function HistoryPage({ id }: { id: string }) {
   if (isPending) return <Loading>Loading the review history…</Loading>;
   if (error || !data) {
     return (
-      <Problem>
+      <Problem title="This history can't be opened">
         {error instanceof NotFound
           ? "There is no review history here that you can open. Check that the link was copied in full and that you signed in with a GitHub account that can see the repository."
           : "The review history could not be loaded. Reload the page to try again."}
@@ -84,13 +90,16 @@ export function HistoryPage({ id }: { id: string }) {
   }
 
   return (
+    <Page title={`Reviews of ${data.owner}/${data.name}`}>
     <div className="sb-shell">
+      <SkipLink />
       <header className="sb-top">
         <Brand href="/" />
       </header>
       <nav className="sb-crumbs mb-4" aria-label="Back">
         <DashboardLink />
       </nav>
+      <Main>
       <h1 className="sb-h1">
         {data.owner}/{data.name}
       </h1>
@@ -118,7 +127,9 @@ export function HistoryPage({ id }: { id: string }) {
           ))}
         </ol>
       )}
+      </Main>
     </div>
+    </Page>
   );
 }
 
@@ -138,18 +149,22 @@ function ConclusionIcon({ conclusion }: { conclusion: Conclusion }) {
   return <Icon className={className} aria-hidden />;
 }
 
-function Problem({ children }: { children: ReactNode }) {
+function Problem({ title, children }: { title: string; children: ReactNode }) {
+  usePage(title);
   return (
     <div className="sb-shell">
+      <SkipLink />
       <header className="sb-top">
         <Brand href="/" />
       </header>
-      <p role="alert" className="text-danger">
-        {children}
-      </p>
-      <nav className="sb-crumbs mt-4" aria-label="Back">
-        <DashboardLink />
-      </nav>
+      <Main>
+        <p role="alert" className="text-danger">
+          {children}
+        </p>
+        <nav className="sb-crumbs mt-4" aria-label="Back">
+          <DashboardLink />
+        </nav>
+      </Main>
     </div>
   );
 }

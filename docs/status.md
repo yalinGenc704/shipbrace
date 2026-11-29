@@ -127,7 +127,16 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    kept in that browser only); a second text pass over the privacy notice
    and four waitlist messages (`website-copy-review-2026-11-28.md`, parent
    folder); and three touch-screen fixes found by going through every page
-   at phone width.
+   at phone width. **For screen readers and keyboards, same day:** each
+   page names itself in the browser tab and, after a page change, takes
+   focus where reading should start (`src/lib/page.ts`: the heading, or the
+   main area when a warning sits above the heading), every page once loaded
+   marks its main area and starts with a "Skip to content" link (`Main`, `SkipLink` in
+   `ui.tsx`), a code excerpt that scrolls sideways can be reached and
+   scrolled by keyboard (`CodeBox`), and the two-option controls are plain
+   toggle buttons. Checked by keyboard and script, not yet with a screen
+   reader. The research behind it is in `website-legal-research-2026-11-28.md`
+   (parent folder).
    **Offered, not started:** a real percentage while a review runs (needs
    the review to report its progress from `cloud/` and `server/`). **Planned,
    not built:** a "Send feedback" button on the repositories page (signed-in

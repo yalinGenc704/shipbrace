@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { usePage } from "../lib/page.ts";
 import { Brand } from "./brand.tsx";
+import { Main, SkipLink } from "./ui.tsx";
 
 /** Where people write about their data. A forward set up in Cloudflare Email Routing. */
 export const PRIVACY_EMAIL = "privacy@shipbrace.com";
@@ -19,13 +21,15 @@ export const PRIVACY_EMAIL = "privacy@shipbrace.com";
  */
 export function PrivacyPage() {
   const mail = <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
+  usePage("Privacy notice");
 
   return (
     <div className="sb-shell">
+      <SkipLink />
       <header className="sb-top">
         <Brand href="/" />
       </header>
-      <main>
+      <Main>
         <h1 className="sb-h1">Privacy notice</h1>
         <p className="sb-lede">
           Last updated 28 November 2026. ShipBrace is in private testing, and this notice will be reviewed again before
@@ -138,7 +142,7 @@ export function PrivacyPage() {
         <Part title="Changes to this notice">
           <p>If this notice changes, the date at the top changes with it.</p>
         </Part>
-      </main>
+      </Main>
     </div>
   );
 }

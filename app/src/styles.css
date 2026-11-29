@@ -541,6 +541,32 @@ body {
 .sb-shell-wide {
   max-width: 58rem;
 }
+/* "Skip to content": off screen until the Tab key lands on it, then a button at the top corner. */
+.sb-skip {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-decoration: none;
+}
+.sb-skip:focus {
+  top: 0.75rem;
+}
+/* The page's main area and its heading take focus by script only (after a page change, or from
+   the skip link), so they show no ring: nothing can be done with them, they are where reading starts. */
+main:focus,
+h1:focus {
+  outline: none;
+}
 .sb-top {
   display: flex;
   align-items: center;
@@ -738,8 +764,7 @@ body {
   color: var(--color-ink-soft);
   cursor: pointer;
 }
-.sb-seg button[aria-selected="true"],
-.sb-seg button[aria-checked="true"] {
+.sb-seg button[aria-pressed="true"] {
   background: var(--color-ink);
   color: var(--color-surface);
 }
