@@ -127,7 +127,8 @@ export function PrivacyPage() {
         <Part title="Records kept for security">
           <p>
             ShipBrace keeps a record of account actions, such as signing in or deleting reports, for up to a year. It
-            also uses your network address for about a minute at a time to limit repeated requests.
+            also uses your network address to limit repeated requests. It remembers the address for that for about a
+            minute, or for up to a day after the waitlist form is used.
           </p>
         </Part>
 

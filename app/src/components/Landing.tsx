@@ -55,7 +55,7 @@ export function Landing({ inviteOnly = false }: { inviteOnly?: boolean }) {
               </p>
               <p className="home-what">
                 It reads your app's code on GitHub and lists the security problems it can prove, each explained in
-                everyday words.
+                everyday words. A review can't promise there are none left.
               </p>
               <p className="home-what">
                 Keep building with whichever AI coding tool you use. ShipBrace works beside it and checks what you push
