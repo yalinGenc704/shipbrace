@@ -146,6 +146,14 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    under 18; paid plans, if any, only for buyers aged 18 or over. The
    no-warranty and liability sections are boxed and in bold because Texas
    courts enforce them only when they stand out.
+   **The site moved to shipbrace.com (2026-11-29, Murat's choice):** the main
+   Worker serves the bare domain and `PUBLIC_URL` is `https://shipbrace.com`;
+   `cloud/redirect/` now serves app.shipbrace.com and www. and forwards every
+   page to the same path on shipbrace.com, passing GitHub's push
+   messages through (302 for the first week, then 301). The GitHub App's
+   callback, setup, webhook and homepage addresses are changed to the new host
+   as part of the move (`domain-move-plan-2026-11-29.md`, parent folder, has
+   the order). Everyone signs in once more.
    **Offered, not started:** a real percentage while a review runs (needs
    the review to report its progress from `cloud/` and `server/`). **Planned,
    not built:** a "Send feedback" button on the repositories page (signed-in

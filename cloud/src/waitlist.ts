@@ -61,7 +61,7 @@ const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
 const FORMULA_START = /^[=+\-@|]/;
 
 /** The live site. There, the waitlist takes nothing without the spam check. */
-const LIVE_HOST = "app.shipbrace.com";
+const LIVE_HOST = "shipbrace.com";
 
 /** Cloudflare's endpoint that says whether a Turnstile token is genuine. */
 export const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";

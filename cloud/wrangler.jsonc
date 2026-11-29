@@ -14,7 +14,9 @@
   "observability": { "enabled": true },
 
   // The one public address. Cloudflare adds the DNS entry and certificate.
-  "routes": [{ "pattern": "app.shipbrace.com", "custom_domain": true }],
+  // Since 2026-11-29 the bare domain; app.shipbrace.com and www. forward here
+  // (cloud/redirect, which also passes GitHub's push messages through).
+  "routes": [{ "pattern": "shipbrace.com", "custom_domain": true }],
   // No second address on workers.dev: one front door.
   "workers_dev": false,
 
@@ -28,7 +30,7 @@
   },
 
   "vars": {
-    "PUBLIC_URL": "https://app.shipbrace.com",
+    "PUBLIC_URL": "https://shipbrace.com",
     "GITHUB_APP_ID": "5157570",
     "GITHUB_APP_SLUG": "shipbrace",
     "GITHUB_CLIENT_ID": "Iv23liy8pr9ByG3NznCo",
