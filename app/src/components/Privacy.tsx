@@ -28,7 +28,7 @@ export function PrivacyPage() {
       <main>
         <h1 className="sb-h1">Privacy notice</h1>
         <p className="sb-lede">
-          Last updated 22 November 2026. ShipBrace is in private testing, and this notice will be reviewed again before
+          Last updated 28 November 2026. ShipBrace is in private testing, and this notice will be reviewed again before
           it opens to everyone.
         </p>
 
@@ -41,23 +41,25 @@ export function PrivacyPage() {
 
         <Part title="If you join the waitlist">
           <p>
-                        ShipBrace keeps the email address you type and the date you typed it, without the time. Nothing else is
-            asked for or stored with it.
+            ShipBrace keeps the email address you type and the date you typed it, without the time. It asks for nothing
+            else and stores nothing else with it.
           </p>
           <p>
-                        To keep out programs that fill in forms, the form uses Cloudflare Turnstile. When you click into the email
-            field, Turnstile starts and looks at your network address and details of your browser to tell a person from
-            a program, under Cloudflare's Turnstile privacy terms. Visitors who don't use the form are not checked. ShipBrace receives only whether the check passed, and doesn't send Cloudflare your email address.
+            The form uses Cloudflare Turnstile to keep out programs that fill in forms. Turnstile starts when you start
+            typing in the email field. It looks at your network address and details of your browser to tell a person from a
+            program, and Cloudflare handles those under its Turnstile privacy terms. It doesn't check visitors who leave
+            the form alone. ShipBrace learns only whether the check passed and doesn't send Cloudflare your email
+            address.
           </p>
           <p>
-            The address is used for one thing, which is to tell you when ShipBrace opens. It is not sold, shared or used
-            for other mail. Your browser remembers that someone using it has joined, so the page doesn't offer the form
+            ShipBrace uses the address only to tell you when it opens. It doesn't sell it, share it or use it for other
+            mail. Your browser remembers that someone using it has joined, so the page doesn't offer the form
             again. That note stays in your browser, holds no address, and is never sent to ShipBrace.
           </p>
           <p>
-            It is deleted within 12 months, and sooner if you ask at the address above. The database's own backups keep it
-            for up to 30 days more. ShipBrace doesn't send a confirmation email, so if someone typed your address by
-            mistake you can ask the same way.
+            ShipBrace deletes your email address within 12 months, or sooner if you write to the privacy address above.
+            The database's own backups keep it for up to 30 days more. ShipBrace doesn't send a confirmation email, so
+            if someone typed your address by mistake, you can have it removed the same way.
           </p>
         </Part>
 
@@ -73,13 +75,13 @@ export function PrivacyPage() {
           </p>
           <p>
             Ticks you make in a report, such as "I've checked this", are saved in your own browser and are not sent to
-            ShipBrace.
+            ShipBrace. The same goes for the light or dark look, if you change it with the switch.
           </p>
         </Part>
 
         <Part title="Your code and your reports">
           <p>
-            ShipBrace reads the code in the repositories you connect, from GitHub. It reads the code and never runs it,
+            ShipBrace fetches the code in the repositories you connect from GitHub. It reads the code without running it,
             in a sealed container with no internet access.
           </p>
           <p>
@@ -101,20 +103,20 @@ export function PrivacyPage() {
             sent. You can switch this off in Settings.
           </p>
           <p>
-            AI-assisted review is off unless it has been switched on for your account. When it is on, your app's code
-            files, up to about 60,000 characters per review with recognised secrets removed, their names and a list of
-            its pages are sent to Anthropic, the company that provides the AI model.
+            AI-assisted review is off unless it has been switched on for your account. When it is on, ShipBrace sends
+            Anthropic, the company that provides the AI model, your app's code files (up to about 60,000 characters per
+            review, with recognised secrets removed), their names and a list of its pages.
           </p>
         </Part>
 
         <Part title="Who else handles this information">
           <p>
-            Cloudflare hosts the site and its database. Its logs of requests to ShipBrace's server are kept for 7 days,
-            and its record of requests it blocks or checks for security, which includes network addresses, for 31 days.
-            Your waitlist address is sent in the body of the request, never in the web address, so it is not part of
-            those logs. GitHub handles sign-in and holds your code. Cloudflare also runs the spam check on the waitlist form. Google receives package names through OSV.dev, and
-            mail sent to the privacy address through Gmail. Anthropic receives code only when AI-assisted review is on.
-            ShipBrace does not sell information to anyone.
+            Cloudflare hosts the site and its database, and runs the spam check on the waitlist form. It keeps its logs
+            of requests to ShipBrace's server for 7 days, and its record of requests it blocks or checks for security,
+            which includes network addresses, for 31 days. Your waitlist address is sent in the body of the request,
+            never in the web address, so it is not part of those logs. GitHub handles sign-in and holds your code.
+            Google receives package names through OSV.dev, and mail sent to the privacy address through Gmail. Anthropic
+            receives code only when AI-assisted review is on. ShipBrace does not sell information to anyone.
           </p>
         </Part>
 

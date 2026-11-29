@@ -22,6 +22,7 @@ import {
   type PasteResult,
 } from "../lib/account.ts";
 import { formatWhen } from "../lib/history.ts";
+import { currentTheme, setTheme } from "../lib/theme.ts";
 import { Brand } from "./brand.tsx";
 import { Landing } from "./Landing.tsx";
 import { Confirm, Loading } from "./ui.tsx";
@@ -147,6 +148,49 @@ function Paste({ login }: { login: string }) {
   const [stopped, setStopped] = useState<{ title: string; message: string } | null>(null);
   const repos = useQuery({ queryKey: ["repos"], queryFn: loadRepos, refetchInterval: waitingFor ? 4_000 : false });
   const autoSubmitted = useRef(false);
+  const client = useQueryClient();
+  /** Rows whose shown result went when "Clear the reviews I started" ran, and where their animation is. */
+  const [swept, setSwept] = useState<{ ids: Set<number>; stage: Exclude<Clearing, "no"> } | null>(null);
+
+  /**
+   * After "Clear the reviews I started": shows it in the list, the same way
+   * clearing one repository's history does. The new list is loaded first and
+   * held back, so the rows that lost their latest result can be struck through
+   * and folded before the page shows what is true now.
+   */
+  async function sweep(cleared: number) {
+    const before = repos.data?.repositories ?? [];
+    const fresh = await loadRepos().catch(() => null);
+    if (!fresh) {
+      void client.invalidateQueries({ queryKey: ["repos"] });
+      return;
+    }
+    // A cleared report can only leave a row with no latest result or an older one. A newer one
+    // means a new review arrived meanwhile, which is not something this clearing did.
+    const now = new Map(fresh.repositories.map((r) => [r.githubId, r.latest]));
+    const went = (r: ConnectedRepo) => {
+      if (!r.latest) return false;
+      const latest = now.get(r.githubId);
+      return !latest || Date.parse(latest.createdAt) < Date.parse(r.latest.createdAt);
+    };
+    const ids = new Set(before.filter(went).map((r) => r.githubId));
+    if (cleared === 0 || ids.size === 0) {
+      client.setQueryData(["repos"], fresh);
+      return;
+    }
+    // The button is under the list: bring the first changed row into view, so the change is seen.
+    const firstChanged = before.find((r) => ids.has(r.githubId));
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`repo-${firstChanged?.githubId}`)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    setSwept({ ids, stage: "struck" });
+    await pause(350);
+    setSwept({ ids, stage: "folded" });
+    await pause(220);
+    client.setQueryData(["repos"], fresh);
+    setSwept({ ids, stage: "said" });
+    await pause(2600);
+    setSwept(null);
+  }
 
   // Once the queued review is saved, open it.
   const list = repos.data?.repositories ?? [];
@@ -262,6 +306,13 @@ function Paste({ login }: { login: string }) {
 
       <Settings />
 
+      <section>
+        <h2 className="sb-h2">Appearance</h2>
+        <div className="sb-box sb-settings">
+          <Appearance />
+        </div>
+      </section>
+
       <h2 className="sb-h2">Connected repositories</h2>
       {repos.isPending ? (
         <p className="sb-soft mt-3">Loading…</p>
@@ -270,17 +321,17 @@ function Paste({ login }: { login: string }) {
       ) : (
         <ul className="sb-box sb-list mt-4">
           {list.map((repo) => (
-            <RepoRow key={repo.githubId} repo={repo} />
+            <RepoRow key={repo.githubId} repo={repo} swept={swept?.ids.has(repo.githubId) ? swept.stage : "no"} />
           ))}
         </ul>
       )}
       {repos.data?.installUrl && list.length > 0 && (
-        <a href={repos.data.installUrl} className="sb-textbtn mt-3">
+        <a href={repos.data.installUrl} className="sb-quiet mt-3">
           Add or change repositories on GitHub <ExternalLink className="size-4" aria-hidden />
         </a>
       )}
       <div className="sb-foot">
-        <ClearMine />
+        <ClearMine onCleared={sweep} />
         <DeleteAccount login={login} />
       </div>
     </Shell>
@@ -314,7 +365,7 @@ function DeleteAccount({ login }: { login: string }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="sb-textbtn sb-textbtn-risky">
+      <button type="button" onClick={() => setOpen(true)} className="sb-quiet sb-quiet-risky">
         Delete my account
       </button>
     );
@@ -347,7 +398,7 @@ function DeleteAccount({ login }: { login: string }) {
         <button type="submit" disabled={busy || typed.trim() !== login} className="sb-btn sb-btn-danger">
           {busy && <Busy />}Delete my account
         </button>
-        <button type="button" onClick={() => { setOpen(false); setTyped(""); setError(""); }} disabled={busy} className="sb-textbtn">
+        <button type="button" onClick={() => { setOpen(false); setTyped(""); setError(""); }} disabled={busy} className="sb-quiet">
           Keep my account
         </button>
       </div>
@@ -360,8 +411,8 @@ function DeleteAccount({ login }: { login: string }) {
   );
 }
 
-/** Deletes the saved reviews this person started, after asking. */
-function ClearMine() {
+/** Deletes the saved reviews this person started, after asking. `onCleared` shows the change in the list above, given how many reports went. */
+function ClearMine({ onCleared }: { onCleared: (cleared: number) => Promise<void> }) {
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -378,12 +429,13 @@ function ClearMine() {
         ? { ok: true, text: `Deleted ${reports(result.deleted ?? 0)} and removed ${result.hidden ?? 0} from your view.` }
         : { ok: false, text: result.error ?? "That didn't work. Please try again." },
     );
-    void client.invalidateQueries({ queryKey: ["repos"] });
+    if (result.ok) void onCleared((result.deleted ?? 0) + (result.hidden ?? 0));
+    else void client.invalidateQueries({ queryKey: ["repos"] });
   }
 
   return (
     <>
-      <button type="button" onClick={() => { setAsking(true); setNote(null); }} className="sb-textbtn sb-textbtn-risky">
+      <button type="button" onClick={() => { setAsking(true); setNote(null); }} disabled={busy} className="sb-quiet sb-quiet-risky">
         Clear the reviews I started
       </button>
       {asking && (
@@ -455,13 +507,17 @@ function Outcome({ result, waiting, stopped }: { result: PasteResult | null; wai
   );
 }
 
-function RepoRow({ repo }: { repo: ConnectedRepo }) {
+/** Where a clearing animation is: a line through the old result, the fold, then a short confirmation. */
+type Clearing = "no" | "struck" | "folded" | "said";
+
+function RepoRow({ repo, swept }: { repo: ConnectedRepo; swept: Clearing }) {
   const client = useQueryClient();
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  /** Where the clear-history animation is: a line through the old result, the fold, then a short confirmation. */
-  const [clearing, setClearing] = useState<"no" | "struck" | "folded" | "said">("no");
+  /** This row's own "Clear history". `swept` is the same animation, started by "Clear the reviews I started". */
+  const [own, setOwn] = useState<Clearing>("no");
+  const clearing = own !== "no" ? own : swept;
   const Icon = !repo.latest ? CircleHelp : repo.latest.conclusion === "failure" ? AlertTriangle : repo.latest.conclusion === "neutral" ? CircleHelp : CircleCheck;
   const tone = !repo.latest ? "text-ink-soft" : repo.latest.conclusion === "failure" ? "text-danger" : repo.latest.conclusion === "neutral" ? "text-warn-ink" : "text-ok";
   const latest =
@@ -488,18 +544,18 @@ function RepoRow({ repo }: { repo: ConnectedRepo }) {
       return;
     }
     // The reports are gone. Show it: strike the old result through, fold it away, then say so.
-    setClearing("struck");
+    setOwn("struck");
     await pause(200);
-    setClearing("folded");
+    setOwn("folded");
     await pause(220);
     await client.invalidateQueries({ queryKey: ["repos"] });
-    setClearing("said");
+    setOwn("said");
     await pause(2600);
-    setClearing("no");
+    setOwn("no");
   }
 
   return (
-    <li className="sb-repo">
+    <li className="sb-repo" id={`repo-${repo.githubId}`}>
       <div className="sb-repo-main">
         <Icon className={`sb-repo-mark ${clearing === "no" ? tone : "text-ink-soft"}`} aria-hidden />
         <span className="min-w-0">
@@ -509,7 +565,7 @@ function RepoRow({ repo }: { repo: ConnectedRepo }) {
           {clearing === "said" ? (
             <span className="sb-said" role="status">
               <CircleCheck className="size-4" aria-hidden />
-              History cleared
+              {own === "said" ? "History cleared" : repo.canManage ? "Your reports cleared" : "Removed from your view"}
             </span>
           ) : (
             <span className={`sb-fold ${clearing === "folded" ? "sb-fold-away" : ""}`}>
@@ -521,11 +577,11 @@ function RepoRow({ repo }: { repo: ConnectedRepo }) {
         </span>
         {repo.historyId && (
           <span className="sb-repo-actions">
-            <Link to="/history/$id" params={{ id: repo.historyId }} className="sb-textbtn">
+            <Link to="/history/$id" params={{ id: repo.historyId }} className="sb-quiet">
               History
             </Link>
             {repo.canManage && (
-              <button type="button" onClick={() => setAsking(true)} disabled={clearing !== "no"} className="sb-textbtn sb-textbtn-risky">
+              <button type="button" onClick={() => setAsking(true)} disabled={clearing !== "no"} className="sb-quiet sb-quiet-risky">
                 Clear history
               </button>
             )}
@@ -568,6 +624,7 @@ function Settings() {
   const data = useQuery({ queryKey: ["installations"], queryFn: loadInstallations });
   const [error, setError] = useState("");
   if (!data.data || data.data.installations.length === 0) return null;
+  const installations = data.data.installations;
 
   async function flip(id: number, change: { packageLookup?: boolean; aiReview?: boolean }) {
     setError("");
@@ -580,7 +637,7 @@ function Settings() {
     <section>
       <h2 className="sb-h2">Settings</h2>
       <ul className="mt-4 grid gap-3">
-        {data.data.installations.map((inst) => (
+        {installations.map((inst) => (
           <li key={inst.id} className="sb-box sb-settings mt-0!">
             <div>
               <p className="font-bold">{inst.account}</p>
@@ -605,9 +662,9 @@ function Settings() {
             />
             <Switch
               label="AI-assisted review"
-              detail={data.data!.aiAvailable ? "Sends your app's code files, up to about 60,000 characters per review with secrets removed, their names and a list of its pages to Anthropic. The AI suggests places to check and reads your app's own cleaning functions. The report marks anything it says because of that as the AI's reading." : "Not available yet. Nothing is sent to an AI."}
+              detail={data.data?.aiAvailable ? "Sends your app's code files, up to about 60,000 characters per review with secrets removed, their names and a list of its pages to Anthropic. The AI suggests places to check and reads your app's own cleaning functions. The report marks anything it says because of that as the AI's reading." : "Not available yet. Nothing is sent to an AI."}
               on={inst.aiReview}
-              disabled={!data.data!.aiAvailable}
+              disabled={!data.data?.aiAvailable}
               onChange={(on) => void flip(inst.id, { aiReview: on })}
             />
           </li>
@@ -619,6 +676,22 @@ function Settings() {
         </p>
       )}
     </section>
+  );
+}
+
+/** The look of the site in this browser. It starts from the device's setting (lib/theme.ts). */
+function Appearance() {
+  const [dark, setDark] = useState(() => currentTheme() === "dark");
+  return (
+    <Switch
+      label="Dark mode"
+      detail="Starts from your device's setting."
+      on={dark}
+      onChange={(on) => {
+        setTheme(on ? "dark" : "light");
+        setDark(on);
+      }}
+    />
   );
 }
 

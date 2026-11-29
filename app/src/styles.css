@@ -66,8 +66,19 @@
   --color-ok-bg: oklch(96% 0.03 155);
 }
 
+/*
+ * The site follows the device: dark where the device is set to dark, white
+ * elsewhere. The "Dark mode" switch on the repositories page overrides that in
+ * one browser (src/lib/theme.ts; public/theme.js applies the choice before the
+ * page is drawn). The two dark blocks below must stay the same.
+ */
+:root {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --color-surface: #0f1d24;
     --color-surface-raised: #16272f;
     --color-mist: #1c303a;
@@ -91,6 +102,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --color-surface: #0f1d24;
   --color-surface-raised: #16272f;
   --color-mist: #1c303a;
@@ -146,6 +158,12 @@ body {
   width: 1.8rem;
   height: 1.8rem;
   flex: none;
+}
+/* On a touch screen the logo link is as tall as any other thing to tap. */
+@media (pointer: coarse) {
+  a.brand {
+    min-height: 44px;
+  }
 }
 
 /* ------------------------------------------------------------------ home page */
@@ -621,9 +639,10 @@ body {
   opacity: 0.45;
   cursor: default;
 }
+/* The text takes the page colour: near white on the light look's red, dark on the dark look's lighter red. */
 .sb-btn-danger {
   background: var(--color-danger);
-  color: #fff;
+  color: var(--color-surface);
 }
 .sb-quiet {
   display: inline-flex;
@@ -644,6 +663,18 @@ body {
 .sb-quiet:hover {
   background: var(--color-mist);
 }
+.sb-quiet:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* An outlined button that starts a deletion. The red fill is kept for the button that really deletes. */
+.sb-quiet-risky {
+  color: var(--color-danger);
+}
+.sb-quiet-risky:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
 .sb-textbtn {
   display: inline-flex;
   align-items: center;
@@ -657,9 +688,6 @@ body {
 }
 .sb-textbtn:hover {
   color: var(--color-ink);
-}
-.sb-textbtn-risky:hover {
-  color: var(--color-danger);
 }
 .sb-top .sb-textbtn {
   text-decoration: none;
@@ -718,6 +746,19 @@ body {
 @media (pointer: coarse) {
   .sb-seg button {
     min-height: 44px;
+  }
+}
+/* On a narrow screen a long choice wraps: fill the line, share it equally, and break the words evenly. */
+@media (max-width: 30rem) {
+  .sb-controls .sb-seg {
+    display: flex;
+    width: 100%;
+  }
+  .sb-controls .sb-seg button {
+    flex: 1 1 0;
+    padding: 0.35rem 0.6rem;
+    line-height: 1.25;
+    text-wrap: balance;
   }
 }
 
@@ -996,7 +1037,8 @@ body {
   grid-column: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.25rem;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
 }
 @media (min-width: 40rem) {
   .sb-repo-main {
@@ -1005,6 +1047,7 @@ body {
   .sb-repo-actions {
     grid-column: 3;
     grid-row: 1;
+    margin-top: 0;
   }
 }
 .sb-repo-indent {
@@ -1014,9 +1057,15 @@ body {
   margin-top: 2.75rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--color-line);
-  display: grid;
-  gap: 0.5rem;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+/* A question, its answer or the delete form takes a full line under the buttons. */
+.sb-foot > :not(.sb-quiet) {
+  flex-basis: 100%;
+  order: 1;
 }
 .sb-form {
   margin-top: 0.5rem;
@@ -1057,6 +1106,11 @@ body {
 }
 .sb-crumbs a:hover {
   color: var(--color-ink);
+}
+@media (pointer: coarse) {
+  .sb-crumbs a {
+    min-height: 44px;
+  }
 }
 
 /* A repository's history */

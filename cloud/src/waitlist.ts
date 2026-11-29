@@ -28,8 +28,8 @@ import type { Env } from "./env.ts";
  * other than its owner; the privacy page says how to be removed.
  */
 
-/** A year, then the nightly clean-up deletes the address. The privacy page promises this. */
-export const KEEP_WAITLIST_DAYS = 365;
+/** Two days short of a year, so that with the nightly clean-up an address is gone within 12 months, as the privacy page promises. */
+export const KEEP_WAITLIST_DAYS = 363;
 /** Tries per network per minute. A person needs one. */
 export const WAITLIST_PER_MINUTE = 3;
 /**
@@ -140,7 +140,7 @@ export const forgetOldWaitlist = (db: D1Database) =>
 export function waitlistRoutes() {
   const app = new Hono<{ Bindings: Env }>();
 
-  app.post("/api/waitlist", bodyLimit({ maxSize: MAX_BYTES, onError: (c) => c.json({ error: "Too large." }, 413) }), async (c) => {
+  app.post("/api/waitlist", bodyLimit({ maxSize: MAX_BYTES, onError: (c) => c.json({ error: "That's too long to be an email address. Check it and try again." }, 413) }), async (c) => {
     c.header("Cache-Control", "no-store");
     // Only this site's own page may send an address: same origin, sent as JSON
     // (which another site cannot do without the browser asking first).
@@ -150,10 +150,10 @@ export function waitlistRoutes() {
     }
     const network = networkOf(c.req.header("cf-connecting-ip"));
     if (!(await underLimit(c.env.RATE_COUNTER, `waitlist:${network}`, WAITLIST_PER_MINUTE))) {
-      return c.json({ error: "Too many tries. Please wait a minute and try again." }, 429);
+      return c.json({ error: "Too many tries. Wait a minute and try again." }, 429);
     }
     if (!(await underLimit(c.env.RATE_COUNTER, `waitlist-day:${network}`, WAITLIST_PER_NETWORK_DAY, 24 * 60 * 60_000))) {
-      return c.json({ error: "Too many tries from this network today. Please try again tomorrow." }, 429);
+      return c.json({ error: "Too many tries from this network today. Try again tomorrow." }, 429);
     }
         const body = (await c.req.json().catch(() => null)) as { email?: unknown; website?: unknown; check?: unknown } | null;
     // "website" is a box people never see. Something that fills it in is not a
@@ -174,7 +174,7 @@ export function waitlistRoutes() {
       // On the live site a missing secret is a mistake, not a choice: take no
       // addresses until it is set again, and say so in the log.
       console.error("waitlist: TURNSTILE_SECRET is not set on the live site; addresses refused");
-      return c.json({ error: "The waitlist is closed for a moment. Try again later." }, 503);
+      return c.json({ error: "The waitlist isn't taking addresses right now. Try again later." }, 503);
     } else {
       console.error("waitlist: TURNSTILE_SECRET is not set; spam check skipped");
     }

@@ -117,8 +117,21 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    apply migration 0010, set the `TURNSTILE_SECRET` secret, and set up the
    `privacy@shipbrace.com` forward in Email Routing. `NOTICE_VERSION` is now `2026-11-22.1` (the notice links
    the privacy page), so everyone is asked to accept it once more.
+   **Added 2026-11-28 (Murat's choices):** History, Clear history, the
+   GitHub link and the two account actions are outlined buttons (red text
+   on the ones that start a deletion; the red fill stays on the button that
+   really deletes); "Clear the reviews I started" shows the rows that lost
+   their latest result the same way "Clear history" does; a "Dark mode"
+   switch on the repositories page (`src/lib/theme.ts`, `public/theme.js`:
+   the site follows the device until the switch is used, and the choice is
+   kept in that browser only); a second text pass over the privacy notice
+   and four waitlist messages (`website-copy-review-2026-11-28.md`, parent
+   folder); and three touch-screen fixes found by going through every page
+   at phone width.
    **Offered, not started:** a real percentage while a review runs (needs
-   the review to report its progress from `cloud/` and `server/`).
+   the review to report its progress from `cloud/` and `server/`). **Planned,
+   not built:** a "Send feedback" button on the repositories page (signed-in
+   people only, one message a day, kept in D1 for 12 months).
 
 Done: review history (2026-10-09), the sealed reviewer (2026-10-09), hosting
 on Cloudflare (2026-10-10), sign-in with GitHub, paste-a-link, notices and

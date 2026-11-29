@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { joinWaitlist, signInUrl } from "../lib/account.ts";
+import { currentTheme } from "../lib/theme.ts";
 import { loadTurnstile, TURNSTILE_SITE_KEY } from "../lib/turnstile.ts";
 import { Brand } from "./brand.tsx";
 
@@ -233,7 +234,7 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
     const started = useRef(false);
   const gone = useRef(false);
 
-  // The check starts when someone clicks into the field, not when the page
+  // The check starts when someone types in the field, not when the page
   // opens: visitors who never use the form are not sent to Cloudflare.
   function startCheck() {
     if (started.current) return;
@@ -246,7 +247,7 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
           action: "waitlist",
           // Shown only when Cloudflare needs the visitor to do something.
           appearance: "interaction-only",
-          theme: "auto",
+          theme: currentTheme(),
           size: "flexible",
           callback: (value) => {
             setToken(value);
@@ -315,8 +316,10 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
           maxLength={254}
           placeholder="you@example.com"
           value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-          onFocus={startCheck}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            startCheck();
+          }}
           className="sb-input"
         />
         <button type="submit" disabled={state === "sending"} className="sb-quiet">
@@ -334,8 +337,8 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
         </p>
       )}
       <p className="home-fine">
-                ShipBrace will email you once, when it opens, and delete your address within 12 months. When you click into
-        the field, Cloudflare checks that a person is using the form. The <a href="/privacy">privacy notice</a> says the rest.
+                ShipBrace will email you once, when it opens, and delete your address within 12 months. When you start typing,
+        Cloudflare checks that a person is using the form. The <a href="/privacy">privacy notice</a> says the rest.
       </p>
     </form>
   );
