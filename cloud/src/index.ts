@@ -10,6 +10,7 @@ import type { Env } from "./env.ts";
 import { d1History } from "./history-d1.ts";
 import { forgetOldStarts } from "./limits.ts";
 import { reviewInContainer } from "./review-container.ts";
+import { forgetOldWaitlist, waitlistRoutes } from "./waitlist.ts";
 import { webhookBodyLimit } from "./webhook-limit.ts";
 
 export { ContainerProxy } from "@cloudflare/containers";
@@ -38,6 +39,14 @@ app.use(
     contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
   }),
 );
+
+// Search engines may read the site (app/public/robots.txt), and must, to draw
+// the home page, which asks /api/me who is visiting. None of these answers is
+// a page to list.
+app.use("*", async (c, next) => {
+  await next();
+  c.header("X-Robots-Tag", "noindex");
+});
 
 // Nothing about the deployment: anyone can call this.
 app.get("/api/health", (c) => c.json({ ok: true }));
@@ -73,6 +82,10 @@ app.post("/api/github/webhook", webhookBodyLimit, async (c) => {
 // There is no folder to review on Cloudflare (that is the laptop's feature).
 // Answered before sign-in, so the front page can tell and show the home page.
 app.get("/api/review", (c) => c.json({ error: "Not found." }, 404));
+
+// The waitlist on the home page: the one thing a visitor can send without
+// signing in. Mounted before the account routes, which ask for a session.
+app.route("/", waitlistRoutes());
 
 // Sign-in, the notices, pasting a link, and kept reviews for people who may see them.
 app.route("/", accountRoutes());
@@ -127,6 +140,7 @@ export default {
       forgetOldAudit(env.DB),
       forgetOldDeliveries(env.DB),
       forgetOldProblems(env.DB),
+      forgetOldWaitlist(env.DB),
       // Repositories with no reviews left, and people with no session and no
       // installation to their name, once older than the reviews' own limit.
       env.DB.prepare(

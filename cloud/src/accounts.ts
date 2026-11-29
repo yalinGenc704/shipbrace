@@ -35,8 +35,12 @@ import { clearedSessionCookie, closeSession, cookieValue, openSession, readSessi
  *    accepted the current notices.
  */
 
-/** Bump when the notices change; everyone is asked again. */
-export const NOTICE_VERSION = "2026-11-10.1";
+/**
+ * Bump when the notices or the terms of service change in a way people must
+ * agree to again; everyone is asked again. 2026-11-28.1: the notice step now
+ * records agreement to the terms of service (app/src/components/Terms.tsx).
+ */
+export const NOTICE_VERSION = "2026-11-28.1";
 const REVIEWS_PER_HOUR = 10;
 /** The largest body any signed-in request may send, counted as it arrives. */
 const MAX_API_BYTES = 16 * 1024;
@@ -116,10 +120,10 @@ export const PER_MINUTE = { api: 60, attempts: 10 } as const;
  * the request goes through and the failure is logged: the review limits stay
  * exact regardless, so costs stay capped.
  */
-async function underLimit(counters: Env["RATE_COUNTER"], key: string, limit: number): Promise<boolean> {
+export async function underLimit(counters: Env["RATE_COUNTER"], key: string, limit: number, windowMs = 60_000): Promise<boolean> {
   if (!counters) return true;
   try {
-    return await counters.get(counters.idFromName(key)).hit(key, limit, 60_000);
+    return await counters.get(counters.idFromName(key)).hit(key, limit, windowMs);
   } catch (error) {
     console.error("rate counter did not answer; request let through:", error instanceof Error ? error.message : "unknown");
     return true;
@@ -534,6 +538,11 @@ export function accountRoutes() {
       return c.json({ error: "Only the account's owner or an admin of its repositories can change this." }, 403);
     }
     const body = (await c.req.json().catch(() => ({}))) as { packageLookup?: unknown; aiReview?: unknown };
+    // Switching something on sends more out, so it waits until the current notices and terms are
+    // accepted. Switching off never waits: nobody has to agree in order to share less.
+    if ((body.packageLookup === true || body.aiReview === true) && c.get("session").noticeVersion !== NOTICE_VERSION) {
+      return c.json({ error: "Please read the notices first." }, 403);
+    }
     if (body.aiReview === true && !aiAllowedFor(c.env, c.get("session").githubId)) {
       return c.json({ error: "The AI step isn't available yet." }, 403);
     }
@@ -574,6 +583,8 @@ export function accountRoutes() {
     }
     const body = (await c.req.json().catch(() => ({}))) as { reviewPushes?: unknown };
     if (typeof body.reviewPushes !== "boolean") return c.json({ error: "Nothing to change." }, 400);
+    // As for the installation's switches: on waits for the current notices, off never does.
+    if (body.reviewPushes && session.noticeVersion !== NOTICE_VERSION) return c.json({ error: "Please read the notices first." }, 403);
     const on = body.reviewPushes ? 1 : 0;
     await c.env.DB.prepare(
       `INSERT INTO repo_settings (github_id, review_pushes, changed_by) VALUES (?, ?, ?)

@@ -645,6 +645,28 @@ test("only a repository's admins can switch push reviews off, and the webhook th
   }
 });
 
+test("before the current notices are accepted, switches can be turned off but not on", async () => {
+  env.AI_REVIEW = "on";
+  env.ANTHROPIC_API_KEY = "k";
+  env.AI_ALLOWED_GITHUB_IDS = "5";
+  const cookie = await signIn();
+  await post("/api/repos", { link: "ada/shop" }, cookie);
+  // The notices change after this person accepted them.
+  await env.DB.prepare("UPDATE users SET notice_version = 'older' WHERE github_id = ?").bind(ME).run();
+  assert.equal((await post("/api/installations/7/settings", { aiReview: true }, cookie)).status, 403, "the AI step stays off");
+  assert.equal((await post("/api/installations/7/settings", { packageLookup: false }, cookie)).status, 200, "off never waits");
+  assert.equal((await post("/api/installations/7/settings", { packageLookup: true }, cookie)).status, 403, "on waits");
+  assert.deepEqual(await installationSwitches(env.DB, 7), { packageLookup: false, aiReview: false });
+  REPOS["ada/shop"]!.admin = true;
+  try {
+    assert.equal((await post("/api/repos/101/settings", { reviewPushes: false }, cookie)).status, 200, "off never waits");
+    assert.equal((await post("/api/repos/101/settings", { reviewPushes: true }, cookie)).status, 403, "on waits");
+    assert.equal(await reviewsPushes(env.DB, 101), false);
+  } finally {
+    REPOS["ada/shop"]!.admin = false;
+  }
+});
+
 test("a repository's admins can clear its history; everyone can clear the reviews they started", async () => {
   await keep(101, "ada/shop", ME);
   await keep(101, "ada/shop", 99);

@@ -1,13 +1,13 @@
 import type { ReviewResult } from "@shipbrace/guardrails";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsDownUp, ChevronsUpDown, CircleSlash, FlaskConical } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { Mode } from "../lib/review.ts";
 import { loadReview } from "../lib/review.ts";
 import { useReviewed } from "../lib/reviewed.ts";
 import { Home } from "./Home.tsx";
 import { checklistKey, liveRisks, ModuleCard } from "./ModuleCard.tsx";
-import { Loading, StatusPill } from "./ui.tsx";
+import { Page, usePage } from "../lib/page.ts";
+import { Chevron, Loading, Main, SkipLink, StatusPill } from "./ui.tsx";
 import { Summary } from "./Summary.tsx";
 
 export function ReviewPage() {
@@ -22,9 +22,13 @@ export function ReviewPage() {
 
   if (error || !review) {
     return (
-      <p className="p-8 text-sm text-danger">
-        The review could not be loaded. Nothing has been checked — do not treat this as a pass.
-      </p>
+      <Page title="The review could not be loaded">
+        <Main>
+          <p className="sb-error p-8" role="alert">
+            The review could not be loaded. Nothing has been checked, so do not treat this as a pass.
+          </p>
+        </Main>
+      </Page>
     );
   }
 
@@ -33,9 +37,11 @@ export function ReviewPage() {
 
 /**
  * One review, wherever it came from: computed just now, or kept from a push.
- * `context` sits above it and says which review this is.
+ * `top` is the logo and the links back; `context` starts the page itself and
+ * says which review this is. `title` names it in the browser tab.
  */
-export function ReviewView({ review, context }: { review: ReviewResult; context?: ReactNode }) {
+export function ReviewView({ review, top, context, title = "Security review" }: { review: ReviewResult; top?: ReactNode; context?: ReactNode; title?: string }) {
+  usePage(title);
   const [mode, setMode] = useState<Mode>("essentials");
   const reviewed = useReviewed();
 
@@ -64,7 +70,10 @@ export function ReviewView({ review, context }: { review: ReviewResult; context?
     });
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+    <div className="sb-shell sb-shell-wide">
+      <SkipLink />
+      {top}
+      <Main>
       {context}
       <Summary
         review={review}
@@ -73,22 +82,12 @@ export function ReviewView({ review, context }: { review: ReviewResult; context?
         outstandingReviews={outstanding}
         checklist={{ ticked: checklistTicked, total: checklist.length }}
         live={live}
+        allClosed={allClosed}
+        onToggleAll={() => setOpen(allClosed ? new Set(review.modules.map((m) => m.id)) : new Set())}
       />
 
-      <div className="mt-6 flex justify-end">
-        <button
-          type="button"
-          onClick={() => setOpen(allClosed ? new Set(review.modules.map((m) => m.id)) : new Set())}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
-        >
-          {allClosed
-            ? <ChevronsUpDown className="size-4" aria-hidden />
-            : <ChevronsDownUp className="size-4" aria-hidden />}
-          {allClosed ? "Expand all" : "Collapse all"}
-        </button>
-      </div>
-
-      <ol className="mt-3 space-y-3">
+      {/* One list with rules between the modules, so the findings inside are the only boxes. */}
+      <ol className="sb-modules">
         {review.modules.map((module) => (
           <li key={module.id}>
             <ModuleCard
@@ -106,15 +105,16 @@ export function ReviewView({ review, context }: { review: ReviewResult; context?
 
       <Unverified items={review.unverified} />
 
-      <p className="mt-8 text-xs leading-relaxed text-ink-soft">
+      <p className="sb-closing">
         Looked at {review.stats.doors} page{review.stats.doors === 1 ? "" : "s"} and action
         {review.stats.doors === 1 ? "" : "s"}, and {review.stats.sinks} place{review.stats.sinks === 1 ? "" : "s"} where
         your code does something risky (database, files, commands and so on), in{" "}
-        {Math.round(review.stats.durationMs)}ms. This review reports what it was able to check — it is not a
+        {Math.round(review.stats.durationMs)}ms. This review reports what it was able to check. It is not a
         guarantee that the application is secure.
       </p>
       <ModelNote model={review.stats.model} made={review.stats.proposalsMade} confirmed={review.stats.proposalsConfirmed} />
       <CleanerNote cleaners={review.stats.cleaners} />
+      </Main>
     </div>
   );
 }
@@ -138,10 +138,10 @@ function CleanerNote({ cleaners }: { cleaners?: ReviewResult["stats"]["cleaners"
     used:
       `An AI model read ${functions}. ` +
       (broken > 0
-        ? `It found a gap in ${broken === 1 ? "one" : broken}, which the automated rules then confirmed as open: listed under "needs fixing", marked as the AI's reading. `
+        ? `It found a gap in ${broken === 1 ? "one" : broken}, and the automated rules confirmed ${broken === 1 ? "it" : "them"}. ${broken === 1 ? "That finding is" : "Those findings are"} under "Needs fixing", marked as the AI's reading. `
         : "") +
       (working > 0
-        ? `It thought ${working === 1 ? "one works" : `${working} work`}, which is an opinion and not proof: listed under "worth a look", never as passed.`
+        ? `It thought ${working === 1 ? "one works" : `${working} work`}. That is an opinion, not proof, so ${working === 1 ? "the finding stays" : "those findings stay"} under "Worth a look" and ${working === 1 ? "is" : "are"} never marked as passed.`
         : broken > 0
         ? ""
         : "Its reading changed nothing in this report."),
@@ -150,7 +150,7 @@ function CleanerNote({ cleaners }: { cleaners?: ReviewResult["stats"]["cleaners"
   };
   const text = Object.hasOwn(texts, String(cleaners.status)) ? texts[String(cleaners.status)] : undefined;
   if (!text) return null;
-  return <p className="mt-2 text-xs leading-relaxed text-ink-soft">{text.trim()}</p>;
+  return <p className="sb-closing">{text.trim()}</p>;
 }
 
 /**
@@ -169,11 +169,11 @@ function ModelNote({
 }) {
   if (!model || model.status === "not-used") return null;
   const text = {
-    used: `An AI model suggested ${made} place${made === 1 ? "" : "s"} to check; the automated rules confirmed ${confirmed}. Only confirmed findings are counted as risks.`,
+    used: `An AI model suggested ${made} place${made === 1 ? "" : "s"} to check, and the automated rules confirmed ${confirmed}. Only confirmed findings count as risks.`,
     refused: "The AI model declined to look at this code, so this review used the automated rules alone.",
     failed: "The AI model could not be reached, so this review used the automated rules alone.",
   }[model.status];
-  return <p className="mt-2 text-xs leading-relaxed text-ink-soft">{text}</p>;
+  return <p className="sb-closing">{text}</p>;
 }
 
 /**
@@ -188,22 +188,19 @@ function Unverified({ items }: { items: { door: string; rationale: string; whyNo
   if (items.length === 0) return null;
 
   return (
-    <section className="mt-6 rounded-2xl border border-dashed border-line p-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <FlaskConical className="size-4 text-ink-soft" aria-hidden />
-        Suggested but not confirmed
-      </h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+    <section className="sb-leads mt-8">
+      <h2 className="sb-aside-title">Suggested but not confirmed</h2>
+      <p className="sb-soft">
         An AI model suggested these while looking over your code, but the automated checks could not
         confirm them. They are not counted as risks and may be wrong.
       </p>
 
-      <ul className="mt-4 space-y-3">
+      <ul>
         {items.map((item, index) => (
-          <li key={`${item.door}-${index}`} className="text-sm">
-            <p className="font-mono text-xs text-ink-soft">{item.door}</p>
-            <p className="mt-0.5 text-ink">{item.rationale}</p>
-            <p className="mt-0.5 text-ink-soft">{item.whyNotShown}</p>
+          <li key={`${item.door}-${index}`}>
+            <p className="sb-where">{item.door}</p>
+            <p>{item.rationale}</p>
+            <p className="sb-soft">{item.whyNotShown}</p>
           </li>
         ))}
       </ul>
@@ -225,18 +222,13 @@ function DoesNotApply({ review }: { review: ReviewResult }) {
   if (items.length === 0) return null;
 
   return (
-    <section className="mt-6 rounded-2xl border border-line bg-surface-raised">
+    <section className="sb-aside sb-box">
       <h2>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-surface sm:p-5"
-        >
-          <CircleSlash className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="text-base font-semibold text-ink">Doesn't apply to this app ({items.length})</span>
-            <span className="mt-1.5 block text-sm leading-relaxed text-ink-soft">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="sb-aside-head">
+          <Chevron open={open} />
+          <span className="min-w-0">
+            <span className="sb-aside-title">Doesn't apply to this app ({items.length})</span>
+            <span className="sb-soft block">
               These checks are about things this app doesn't seem to have, so there was nothing to check. If
               one of them is wrong, check that item yourself.
             </span>
@@ -244,19 +236,17 @@ function DoesNotApply({ review }: { review: ReviewResult }) {
         </button>
       </h2>
       {open && (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul>
           {items.map(({ module, item }) => (
-            <li key={item.id} className="p-4 sm:px-5">
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-sm font-medium text-ink">
-                  <span className="mr-2 rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-soft">
-                    {module.owasp}
-                  </span>
+            <li key={item.id}>
+              <div className="sb-row-head">
+                <span className="sb-row-title">
+                  <span className="sb-owasp">{module.owasp}</span>
                   {item.title}
                 </span>
                 <StatusPill status="does-not-apply" />
               </div>
-              {item.notApplicable && <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{item.notApplicable}</p>}
+              {item.notApplicable && <p className="sb-soft">{item.notApplicable}</p>}
             </li>
           ))}
         </ul>

@@ -9,3 +9,20 @@
   Referrer-Policy: no-referrer
   Cross-Origin-Opener-Policy: same-origin
   X-Robots-Tag: noindex
+
+# The home page, the privacy notice and the terms are the addresses search engines may
+# list; every other address (reports, histories, setup) keeps the "noindex"
+# above. The home page also allows Cloudflare Turnstile, the waitlist's spam
+# check (app/src/lib/turnstile.ts): the same policy plus its script and frame
+# from challenges.cloudflare.com. Rules apply in file order, so these must
+# stay below the rule they change.
+/
+  ! X-Robots-Tag
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
+/privacy
+  ! X-Robots-Tag
+
+/terms
+  ! X-Robots-Tag
