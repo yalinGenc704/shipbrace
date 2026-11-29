@@ -160,29 +160,45 @@ function Paste({ login }: { login: string }) {
    * clearing one repository's history does. The new list is loaded first and
    * held back, so the rows that lost their latest result can be struck through
    * and folded before the page shows what is true now.
+   *
+   * `before` is the list as it was just before the clearing, loaded then: the
+   * list on the page can be hours old, and a result that went in the meantime
+   * for another reason (the 90-day clean-up, another admin) must not be shown
+   * as cleared by this click.
    */
-  async function sweep(cleared: number) {
-    const before = repos.data?.repositories ?? [];
+  async function sweep(cleared: number, before: Repos | null) {
     const fresh = await loadRepos().catch(() => null);
-    if (!fresh) {
+    if (!fresh || !before) {
       void client.invalidateQueries({ queryKey: ["repos"] });
       return;
     }
+    // While a started review is awaited the list is polled and a new result opens its report. Putting
+    // an older list on the page then could open a report this clearing just removed: show what is true
+    // now and skip the animation.
+    if (waitingFor) {
+      client.setQueryData(["repos"], fresh);
+      return;
+    }
+    // The rows now show what was true just before the clearing, so what is struck through is what went.
+    client.setQueryData(["repos"], before);
     // A cleared report can only leave a row with no latest result or an older one. A newer one
     // means a new review arrived meanwhile, which is not something this clearing did.
     const now = new Map(fresh.repositories.map((r) => [r.githubId, r.latest]));
     const went = (r: ConnectedRepo) => {
       if (!r.latest) return false;
+      // A repository missing from the new list says nothing about its reports (GitHub may have
+      // refused one request): only a repository that is still listed can be shown as cleared.
+      if (!now.has(r.githubId)) return false;
       const latest = now.get(r.githubId);
       return !latest || Date.parse(latest.createdAt) < Date.parse(r.latest.createdAt);
     };
-    const ids = new Set(before.filter(went).map((r) => r.githubId));
+    const ids = new Set(before.repositories.filter(went).map((r) => r.githubId));
     if (cleared === 0 || ids.size === 0) {
       client.setQueryData(["repos"], fresh);
       return;
     }
     // The button is under the list: bring the first changed row into view, so the change is seen.
-    const firstChanged = before.find((r) => ids.has(r.githubId));
+    const firstChanged = before.repositories.find((r) => ids.has(r.githubId));
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(`repo-${firstChanged?.githubId}`)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
     setSwept({ ids, stage: "struck" });
@@ -414,8 +430,8 @@ function DeleteAccount({ login }: { login: string }) {
   );
 }
 
-/** Deletes the saved reviews this person started, after asking. `onCleared` shows the change in the list above, given how many reports went. */
-function ClearMine({ onCleared }: { onCleared: (cleared: number) => Promise<void> }) {
+/** Deletes the saved reviews this person started, after asking. `onCleared` shows the change in the list above, given how many reports went and the list just before. */
+function ClearMine({ onCleared }: { onCleared: (cleared: number, before: Repos | null) => Promise<void> }) {
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -423,6 +439,8 @@ function ClearMine({ onCleared }: { onCleared: (cleared: number) => Promise<void
 
   async function clear() {
     setBusy(true);
+    // The list as it is right now, to compare with afterwards (see `sweep`). Without it nothing is animated.
+    const before = await loadRepos().catch(() => null);
     // A request that never arrives answers like a refusal, so the question never stays stuck.
     const result = await clearMyHistory().catch(() => ({ ok: false as const, deleted: 0, hidden: 0, error: undefined }));
     setBusy(false);
@@ -432,7 +450,7 @@ function ClearMine({ onCleared }: { onCleared: (cleared: number) => Promise<void
         ? { ok: true, text: `Deleted ${reports(result.deleted ?? 0)} and removed ${result.hidden ?? 0} from your view.` }
         : { ok: false, text: result.error ?? "That didn't work. Please try again." },
     );
-    if (result.ok) void onCleared((result.deleted ?? 0) + (result.hidden ?? 0));
+    if (result.ok) void onCleared((result.deleted ?? 0) + (result.hidden ?? 0), before);
     else void client.invalidateQueries({ queryKey: ["repos"] });
   }
 
@@ -510,6 +528,9 @@ function Outcome({ result, waiting, stopped }: { result: PasteResult | null; wai
   );
 }
 
+/** What `/api/repos` answers: the list the page shows. */
+type Repos = Awaited<ReturnType<typeof loadRepos>>;
+
 /** Where a clearing animation is: a line through the old result, the fold, then a short confirmation. */
 type Clearing = "no" | "struck" | "folded" | "said";
 
@@ -568,7 +589,7 @@ function RepoRow({ repo, swept }: { repo: ConnectedRepo; swept: Clearing }) {
           {clearing === "said" ? (
             <span className="sb-said" role="status">
               <CircleCheck className="size-4" aria-hidden />
-              {own === "said" ? "History cleared" : repo.canManage ? "Your reports cleared" : "Removed from your view"}
+              {own === "said" ? "History cleared" : repo.canManage ? "Reports cleared" : "Removed from your view"}
             </span>
           ) : (
             <span className={`sb-fold ${clearing === "folded" ? "sb-fold-away" : ""}`}>

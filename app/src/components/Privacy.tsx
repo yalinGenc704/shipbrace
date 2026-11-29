@@ -50,7 +50,7 @@ export function PrivacyPage() {
           </p>
           <p>
             The form uses Cloudflare Turnstile to keep out programs that fill in forms. Turnstile starts when you start
-            typing in the email field. It looks at your network address and details of your browser to tell a person from a
+            filling in the email field. It looks at your network address and details of your browser to tell a person from a
             program, and Cloudflare handles those under its Turnstile privacy terms. It doesn't check visitors who leave
             the form alone. ShipBrace learns only whether the check passed and doesn't send Cloudflare your email
             address.

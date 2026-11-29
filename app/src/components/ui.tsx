@@ -47,7 +47,6 @@ export function GradeBadge({ grade }: { grade: Grade }) {
   return <span className={`sb-grade ${className}`}>{label}</span>;
 }
 
-/** A one-line "working on it" message, used while a page loads. */
 /**
  * The first thing the Tab key reaches on every page: a way past the logo and
  * the links at the top, straight to the page itself. Hidden until it has focus.
@@ -100,6 +99,7 @@ export function CodeBox({ children }: { children: string }) {
   );
 }
 
+/** A one-line "working on it" message, used while a page loads. */
 export function Loading({ children }: { children: ReactNode }) {
   useTitle("Loading");
   return (

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanEmail, forgetOldWaitlist, joinWaitlist, SITEVERIFY, waitlistRoutes, WAITLIST_PER_DAY } from "../src/waitlist.ts";
+import { cleanEmail, forgetOldWaitlist, joinWaitlist, KEEP_WAITLIST_DAYS, SITEVERIFY, waitlistRoutes, WAITLIST_PER_DAY } from "../src/waitlist.ts";
 import { fakeD1 } from "./fake-d1.ts";
 
 const SITE = "https://app.example";
@@ -134,11 +134,20 @@ test("a network gets a few tries a minute, and a few more a day", async () => {
   assert.equal((await post()).status, 200, "the next day is open again");
 });
 
-test("addresses are deleted after a year", async () => {
+test("addresses are deleted within 12 months", async () => {
+  // The privacy notice promises "within 12 months". The clean-up runs nightly and can miss a night,
+  // so the limit has to leave a spare night before day 365.
+  assert.ok(KEEP_WAITLIST_DAYS <= 362, "keeping addresses longer breaks the privacy notice's promise");
+
   const db = fakeD1();
-  await joinWaitlist(db, "old@example.com");
+  await joinWaitlist(db, "edge@example.com");
   await joinWaitlist(db, "new@example.com");
-  await db.prepare("UPDATE waitlist SET added_on = date('now', '-366 days') WHERE email = 'old@example.com'").run();
+  // On the last day it may be kept, it is kept.
+  await db.prepare(`UPDATE waitlist SET added_on = date('now', '-${KEEP_WAITLIST_DAYS} days') WHERE email = 'edge@example.com'`).run();
+  await forgetOldWaitlist(db).run();
+  assert.equal(await count(db), 2);
+  // One day later it goes, and the newer one stays.
+  await db.prepare(`UPDATE waitlist SET added_on = date('now', '-${KEEP_WAITLIST_DAYS + 1} days') WHERE email = 'edge@example.com'`).run();
   await forgetOldWaitlist(db).run();
   assert.equal(await count(db), 1);
 });

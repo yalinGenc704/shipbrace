@@ -238,7 +238,7 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
     const started = useRef(false);
   const gone = useRef(false);
 
-  // The check starts when someone types in the field, not when the page
+  // The check starts when someone fills in the field (typing, pasting, autofill), not when the page
   // opens: visitors who never use the form are not sent to Cloudflare.
   function startCheck() {
     if (started.current) return;
@@ -341,8 +341,8 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
         </p>
       )}
       <p className="home-fine">
-                ShipBrace will email you once, when it opens, and delete your address within 12 months. When you start typing,
-        Cloudflare checks that a person is using the form. The <a href="/privacy">privacy notice</a> says the rest.
+        ShipBrace will email you once, when it opens, and delete your address within 12 months. When you start
+        filling in the field, Cloudflare checks that a person is using the form. The <a href="/privacy">privacy notice</a> says the rest.
       </p>
     </form>
   );

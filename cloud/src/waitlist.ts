@@ -28,8 +28,11 @@ import type { Env } from "./env.ts";
  * other than its owner; the privacy page says how to be removed.
  */
 
-/** Two days short of a year, so that with the nightly clean-up an address is gone within 12 months, as the privacy page promises. */
-export const KEEP_WAITLIST_DAYS = 363;
+/**
+ * Ten days short of a year. The nightly clean-up deletes an address the night after this many days,
+ * so it is gone within 12 months, as the privacy page promises, even if the clean-up misses a week.
+ */
+export const KEEP_WAITLIST_DAYS = 355;
 /** Tries per network per minute. A person needs one. */
 export const WAITLIST_PER_MINUTE = 3;
 /**
