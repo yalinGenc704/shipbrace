@@ -137,6 +137,15 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    toggle buttons. Checked by keyboard and script, not yet with a screen
    reader. The research behind it is in `website-legal-research-2026-11-28.md`
    (parent folder).
+   **Terms of service, same day (Murat's choices):** a public `/terms` page
+   (`Terms.tsx`), published as a dated draft before a lawyer's review.
+   People agree with a recorded click in the notice before a first review
+   (the home page says so under "Sign in with GitHub"; "I agree, continue";
+   `NOTICE_VERSION` is now `2026-11-28.1`, so both invited people accept
+   once more). Age rule: 13 or older, a parent or guardian agrees for anyone
+   under 18; paid plans, if any, only for buyers aged 18 or over. The
+   no-warranty and liability sections are boxed and in bold because Texas
+   courts enforce them only when they stand out.
    **Offered, not started:** a real percentage while a review runs (needs
    the review to report its progress from `cloud/` and `server/`). **Planned,
    not built:** a "Send feedback" button on the repositories page (signed-in

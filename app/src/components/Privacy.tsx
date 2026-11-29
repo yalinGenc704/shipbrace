@@ -32,7 +32,7 @@ export function PrivacyPage() {
       <Main>
         <h1 className="sb-h1">Privacy notice</h1>
         <p className="sb-lede">
-          Last updated 28 November 2026. ShipBrace is in private testing, and this notice will be reviewed again before
+          Last updated 29 November 2026. ShipBrace is in private testing, and this notice will be reviewed again before
           it opens to everyone.
         </p>
 
@@ -129,6 +129,13 @@ export function PrivacyPage() {
             ShipBrace keeps a record of account actions, such as signing in or deleting reports, for up to a year. It
             also uses your network address to limit repeated requests. It remembers the address for that for about a
             minute, or for up to a day after the waitlist form is used.
+          </p>
+        </Part>
+
+        <Part title="Children">
+          <p>
+            ShipBrace is for people 13 or older, and anyone under 18 needs a parent's or guardian's agreement. If
+            ShipBrace learns that a user is under 13, it closes the account and deletes its data.
           </p>
         </Part>
 

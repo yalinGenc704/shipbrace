@@ -47,7 +47,7 @@ export function Home() {
     );
   }
   if (!me.data.signedIn) return <Landing inviteOnly={new URLSearchParams(window.location.search).has("invite-only")} />;
-  if (!me.data.noticeAccepted) return <Notice version={me.data.noticeVersion} />;
+  if (!me.data.noticeAccepted) return <Notice version={me.data.noticeVersion} login={me.data.login} />;
   return <Paste login={me.data.login} />;
 }
 
@@ -81,12 +81,20 @@ function pause(ms: number): Promise<void> {
 }
 
 /**
- * What happens to someone's code, said before anything happens to it. Keep in
- * step with docs/legal/third-party-services.md, and change NOTICE_VERSION in
- * cloud/src/accounts.ts whenever this changes, so everyone is asked again.
+ * What happens to someone's code, said before anything happens to it, and the
+ * recorded agreement to the terms of service (Terms.tsx). Keep in step with
+ * docs/legal/third-party-services.md, and change NOTICE_VERSION in
+ * cloud/src/accounts.ts whenever this or the terms change in a way people must
+ * agree to again, so everyone is asked again.
  */
-function Notice({ version }: { version: string }) {
+function Notice({ version, login }: { version: string; login: string }) {
   const client = useQueryClient();
+  // The two outside steps are described in words that are true whatever anyone's switches say, so
+  // the text never depends on a request to GitHub that might fail or answer only in part.
+  const lookupText =
+    "The names and versions of the public packages your app uses are sent to OSV.dev, a free database of known flaws run by Google. Your code, your file names and private package names are never sent. Each GitHub account or organisation that installed ShipBrace has its own switch for this under Settings. It is on unless whoever manages that account switches it off.";
+  const aiText =
+    "Offered only to some people while ShipBrace is in testing. Each GitHub account or organisation that installed ShipBrace has its own switch for it under Settings, and it is off until whoever manages that account switches it on. When it is on, your app's code files (up to about 60,000 characters per review, with recognised secrets removed), their names and a list of its pages are sent to Anthropic, the AI provider. The AI suggests places to check and reads any cleaning functions your app wrote itself. The report marks anything it says because of that as the AI's reading. The AI can be wrong.";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -106,19 +114,13 @@ function Notice({ version }: { version: string }) {
   );
 
   return (
-    <Shell title="Before your first review">
+    <Shell title="Before your first review" login={login}>
       <h1 className="sb-h1">Before your first review</h1>
       <p className="sb-lede">What ShipBrace does with your code, in full. Nothing below happens until you continue.</p>
       <ul className="sb-points">
         {point("What ShipBrace reads", "The code in the repositories you connect, fetched from GitHub. ShipBrace reads it without running it, in a sealed container with no internet access.")}
-        {point(
-          "What leaves ShipBrace",
-          "The names and versions of the public packages your app uses are sent to OSV.dev, a free database of known flaws run by Google. Your code, your file names and private package names are never sent. This is on unless you switch it off under Settings, which appears once you've connected a repository.",
-        )}
-        {point(
-          "The AI step",
-          "Off. If it's ever switched on, ShipBrace would send Anthropic, the AI provider, your app's code files (up to about 60,000 characters per review, with recognised secrets removed), their names and a list of its pages. The AI suggests places to check and reads any cleaning functions your app wrote itself. The report marks anything it says because of that as the AI's reading. You'll be asked again before that happens.",
-        )}
+        {point("What leaves ShipBrace", lookupText)}
+        {point("The AI step", aiText)}
         {point(
           "What's kept, and for how long",
           "Each review is kept for 90 days, with short excerpts of the code it is about and secrets removed. A repository's reviews are deleted sooner if you remove ShipBrace from it or uninstall ShipBrace on GitHub.",
@@ -129,14 +131,26 @@ function Notice({ version }: { version: string }) {
       <p className="sb-small sb-soft mt-7">
         The <a href="/privacy">privacy notice</a> covers the same points and says who else handles this information.
       </p>
+      <p className="mt-4 max-w-[38rem]">
+        By continuing you agree to the <a href="/terms" className="underline">terms of service</a>. If you are under
+        18, a parent or guardian must agree to them too.
+      </p>
       <button type="button" onClick={() => void accept()} disabled={busy} className="sb-btn mt-4">
-        {busy && <Busy />}I understand, continue
+        {busy && <Busy />}I agree, continue
       </button>
       {error && (
         <p className="sb-error mt-3" role="alert">
           {error}
         </p>
       )}
+      {/* Someone who doesn't agree must not have to agree in order to leave. */}
+      <div className="sb-foot">
+        <p className="sb-small sb-soft">
+          Don't agree? You can sign out, or delete your account without agreeing. To stop reviews of your
+          repositories too, uninstall ShipBrace on GitHub.
+        </p>
+        <DeleteAccount login={login} />
+      </div>
     </Shell>
   );
 }
@@ -742,7 +756,7 @@ export function SetupPage() {
   }, [me.data]);
 
   if (!me.data || !me.data.signedIn) return <Loading>Finishing setup…</Loading>;
-  if (!me.data.noticeAccepted) return <Notice version={me.data.noticeVersion} />;
+  if (!me.data.noticeAccepted) return <Notice version={me.data.noticeVersion} login={me.data.login} />;
   if (state === "working") return <Loading>Finishing setup…</Loading>;
   // Nothing is set up until the person asks: a link alone must not change anything.
   if (state === "ready") {

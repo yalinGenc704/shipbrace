@@ -86,7 +86,11 @@ export function Landing({ inviteOnly = false }: { inviteOnly?: boolean }) {
                   Sign in with GitHub
                 </a>
               </div>
-              <p className="home-fine">ShipBrace never sees or stores a password.</p>
+              <p className="home-fine">
+                Before your first review you'll be asked to agree to the <a href="/terms">terms of service</a>. The{" "}
+                <a href="/privacy">privacy notice</a> says what ShipBrace keeps. ShipBrace never sees or stores a
+                password.
+              </p>
 
               {!joined && <Waitlist onJoined={onJoined} />}
             </div>
@@ -185,6 +189,7 @@ export function Landing({ inviteOnly = false }: { inviteOnly?: boolean }) {
         <div className="home-wrap">
           <p>ShipBrace</p>
           <nav aria-label="More">
+            <a href="/terms">Terms of service</a>
             <a href="/privacy">Privacy notice</a>
             <a href="https://github.com/yalinGenc704/shipbrace">Source code on GitHub</a>
           </nav>

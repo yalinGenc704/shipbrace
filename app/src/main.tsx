@@ -12,6 +12,7 @@ import { Brand } from "./components/brand.tsx";
 import { SetupPage } from "./components/Home.tsx";
 import { HistoryPage, StoredReviewPage } from "./components/HistoryPages.tsx";
 import { PrivacyPage } from "./components/Privacy.tsx";
+import { TermsPage } from "./components/Terms.tsx";
 import { ReviewPage } from "./components/ReviewPage.tsx";
 import { Main, SkipLink } from "./components/ui.tsx";
 import { usePage } from "./lib/page.ts";
@@ -71,8 +72,11 @@ const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: "/setup"
 // The privacy notice: public, and linked from the home page and the notice before a first review.
 const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: PrivacyPage });
 
+// The terms of service: public, agreed to with the click in the notice before a first review.
+const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: TermsPage });
+
 const router = createRouter({
-  routeTree: rootRoute.addChildren([reviewRoute, storedReviewRoute, historyRoute, setupRoute, privacyRoute]),
+  routeTree: rootRoute.addChildren([reviewRoute, storedReviewRoute, historyRoute, setupRoute, privacyRoute, termsRoute]),
 });
 
 declare module "@tanstack/react-router" {

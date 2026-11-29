@@ -634,6 +634,20 @@ h1:focus {
   gap: 0.75rem;
   max-width: 40rem;
 }
+/* The two parts of the terms that limit what people can claim. Set apart in a box and in full-strength
+   text, because Texas courts enforce a disclaimer or a limit on liability only when it stands out. */
+.sb-conspicuous {
+  margin-top: 2.75rem;
+  padding: 0.25rem 1.1rem 1.1rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+}
+.sb-conspicuous .sb-h2 {
+  margin-top: 0.9rem;
+}
+.sb-conspicuous .sb-prose {
+  font-weight: 700;
+}
 .sb-prose a,
 .sb-lede a {
   text-decoration: underline;
