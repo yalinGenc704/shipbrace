@@ -167,17 +167,33 @@ test("addresses are deleted within 12 months", async () => {
 // --- Cloudflare Turnstile ------------------------------------------------------
 
 /** Answers Cloudflare's check the way it is told to, and records what was sent. */
-function fakeTurnstile(answer: "pass" | "fail" | "down", made: { hostname?: string; action?: string } = {}) {
+function fakeTurnstile(
+  answer: "pass" | "fail" | "down",
+  made: { hostname?: string; action?: string; status?: number; reasons?: unknown; text?: string } = {},
+) {
   const sent: URLSearchParams[] = [];
   const real = globalThis.fetch;
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
     assert.equal(String(url), SITEVERIFY);
     sent.push(new URLSearchParams(init?.body as URLSearchParams));
     if (answer === "down") throw new Error("timed out");
-        const body = { success: answer === "pass", hostname: made.hostname ?? "app.example", action: made.action ?? "waitlist" };
-    return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    const body = { success: answer === "pass", hostname: made.hostname ?? "app.example", action: made.action ?? "waitlist", "error-codes": made.reasons ?? [] };
+    return new Response(made.text ?? JSON.stringify(body), { status: made.status ?? 200, headers: { "content-type": "application/json" } });
   }) as typeof fetch;
   return { sent, restore: () => void (globalThis.fetch = real) };
+}
+
+/** Runs `work` with the error log caught, and gives back what was written. */
+async function logged(work: () => Promise<void>): Promise<string> {
+  const real = console.error;
+  const lines: string[] = [];
+  console.error = (...parts: unknown[]) => void lines.push(parts.join(" "));
+  try {
+    await work();
+  } finally {
+    console.error = real;
+  }
+  return lines.join("\n");
 }
 
 function sendChecked(db: D1Database, body: unknown) {
@@ -243,6 +259,93 @@ test("when Turnstile cannot be reached, the waitlist refuses rather than letting
   try {
     assert.equal((await sendChecked(db, { email: "ada@example.com", check: "token" })).status, 503);
     assert.equal(await count(db), 0);
+  } finally {
+    cloudflare.restore();
+  }
+});
+
+test("a secret Cloudflare does not accept closes the waitlist and says so in the log, not 'try again in a moment'", async () => {
+  for (const reasons of [["invalid-input-secret"], ["missing-input-secret"], ["invalid-parsed-secret"]]) {
+    const db = fakeD1();
+    // Cloudflare answers a refused secret with a 400 and its reasons in the body.
+    const cloudflare = fakeTurnstile("fail", { status: 400, reasons });
+    try {
+      let answer: Response | undefined;
+      const log = await logged(async () => {
+        answer = await sendChecked(db, { email: "ada@example.com", check: "token-1" });
+      });
+      assert.equal(answer!.status, 503);
+      assert.match(((await answer!.json()) as { error: string }).error, /isn't taking addresses/);
+      assert.match(log, /does not accept TURNSTILE_SECRET \(400: /);
+      assert.ok(!log.includes("secret-for-tests") && !log.includes("token-1"), "neither the secret nor the token is logged");
+      assert.equal(await count(db), 0);
+    } finally {
+      cloudflare.restore();
+    }
+  }
+});
+
+test("a refused token is 'didn't pass' whatever status Cloudflare answers with", async () => {
+  for (const status of [200, 400]) {
+    const db = fakeD1();
+    const cloudflare = fakeTurnstile("fail", { status, reasons: ["invalid-input-response"] });
+    try {
+      const answer = await sendChecked(db, { email: "ada@example.com", check: "token" });
+      assert.equal(answer.status, 400, String(status));
+      assert.match(((await answer.json()) as { error: string }).error, /didn't pass/);
+      assert.equal(await count(db), 0);
+    } finally {
+      cloudflare.restore();
+    }
+  }
+});
+
+test("an answer that says 'success' but is not a 200 keeps nothing", async () => {
+  for (const status of [400, 403, 404]) {
+    const db = fakeD1();
+    const cloudflare = fakeTurnstile("pass", { status });
+    try {
+      let answer: Response | undefined;
+      await logged(async () => {
+        answer = await sendChecked(db, { email: "ada@example.com", check: "token" });
+      });
+      assert.equal(answer!.status, 400, String(status));
+      assert.equal(await count(db), 0);
+    } finally {
+      cloudflare.restore();
+    }
+  }
+});
+
+test("Cloudflare failing itself, or answering something unreadable, is 'couldn't be reached' and nothing is kept", async () => {
+  const cases = [{ status: 500 }, { status: 503, text: "<html>down</html>" }, { reasons: ["internal-error"] }, { text: "not json" }];
+  for (const made of cases) {
+    const db = fakeD1();
+    const cloudflare = fakeTurnstile("pass", made);
+    try {
+      let answer: Response | undefined;
+      const log = await logged(async () => {
+        answer = await sendChecked(db, { email: "ada@example.com", check: "token" });
+      });
+      assert.equal(answer!.status, 503, JSON.stringify(made));
+      assert.match(((await answer!.json()) as { error: string }).error, /couldn't be reached/);
+      assert.match(log, /waitlist: Turnstile/);
+      assert.ok(!log.includes("down</html>") && !log.includes("not json"), "the answer's own text is not logged");
+      assert.equal(await count(db), 0);
+    } finally {
+      cloudflare.restore();
+    }
+  }
+});
+
+test("reasons that do not look like Cloudflare's short codes are kept out of the log", async () => {
+  const db = fakeD1();
+  const cloudflare = fakeTurnstile("fail", { status: 400, reasons: ["invalid-input-secret", "line\nbreak", "<b>", 7, "x".repeat(60)] });
+  try {
+    const log = await logged(async () => {
+      await sendChecked(db, { email: "ada@example.com", check: "token" });
+    });
+    assert.match(log, /\(400: invalid-input-secret\)$/);
   } finally {
     cloudflare.restore();
   }
