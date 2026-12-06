@@ -232,22 +232,29 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
   const [email, setEmail] = useState("");
   // A box people never see or reach. Whatever fills it in is not a person.
   const [website, setWebsite] = useState("");
-    const [state, setState] = useState<"ready" | "sending" | "listed">("ready");
+  // "checking": Join was pressed before the spam check finished. The address is sent when it does.
+  const [state, setState] = useState<"ready" | "checking" | "sending" | "listed">("ready");
   const [error, setError] = useState("");
   // The spam check: Cloudflare's widget lives in this box, and hands over a one-time token.
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const [token, setToken] = useState("");
-  const [checkFailed, setCheckFailed] = useState(false);
+  // "asking": Cloudflare shows its tick box and waits for the visitor.
+  const [check, setCheck] = useState<"idle" | "running" | "asking" | "failed" | "blocked">("idle");
+  // The address was edited during the wait, which ended it: the form says so until the next press.
+  const [edited, setEdited] = useState(false);
 
-    const started = useRef(false);
+  const started = useRef(false);
   const gone = useRef(false);
+  // True from the moment an address starts on its way until the answer is back: one press, one request.
+  const busy = useRef(false);
 
   // The check starts when someone fills in the field (typing, pasting, autofill), not when the page
   // opens: visitors who never use the form are not sent to Cloudflare.
   function startCheck() {
     if (started.current) return;
     started.current = true;
+    setCheck("running");
     loadTurnstile()
       .then((turnstile) => {
         if (gone.current || !box.current) return;
@@ -260,44 +267,44 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
           size: "flexible",
           callback: (value) => {
             setToken(value);
-            setCheckFailed(false);
+            setCheck("running");
           },
+          "before-interactive-callback": () => setCheck("asking"),
+          "after-interactive-callback": () => setCheck((now) => (now === "asking" ? "running" : now)),
+          // Cloudflare then fetches a fresh token by itself.
           "expired-callback": () => setToken(""),
           "error-callback": () => {
             setToken("");
-            setCheckFailed(true);
+            setCheck("failed");
+          },
+          "unsupported-callback": () => {
+            setToken("");
+            setCheck("failed");
           },
         });
       })
-            .catch(() => {
+      .catch(() => {
         started.current = false;
-        if (!gone.current) setCheckFailed(true);
+        if (!gone.current) setCheck("blocked");
       });
   }
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false;
+    return () => {
       gone.current = true;
       if (widget.current) window.turnstile?.remove(widget.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
-  async function join(event: FormEvent) {
-    event.preventDefault();
-        if (state !== "ready" || !email.trim()) return;
-    startCheck();
-    if (!token) {
-      setError(
-        checkFailed
-          ? "The spam check couldn't load. If a content blocker is on, allow challenges.cloudflare.com for this page and reload."
-          : "The spam check is still running. Try again in a moment.",
-      );
-      return;
-    }
+  async function send(value: string) {
+    if (busy.current) return;
+    busy.current = true;
     setState("sending");
     setError("");
-    const result = await joinWaitlist(email.trim(), website, token);
+    const result = await joinWaitlist(email.trim(), website, value);
+    busy.current = false;
+    if (gone.current) return;
     if (result.ok) {
       setState("listed");
       onJoined();
@@ -310,8 +317,58 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
     setError(result.error ?? "Your address wasn't sent. Check your connection and try again.");
   }
 
+  function join(event: FormEvent) {
+    event.preventDefault();
+    if (state !== "ready" || busy.current || !email.trim()) return;
+    setError("");
+    setEdited(false);
+    // Pressing Join again after a check that failed runs the check again.
+    if (check === "failed" && widget.current) {
+      window.turnstile?.reset(widget.current);
+      setCheck("running");
+    }
+    startCheck();
+    if (token) void send(token);
+    else setState("checking");
+  }
+
+  // Join was pressed first: the address goes as soon as the check hands over its token, and the
+  // wait ends with a reason when the check cannot finish.
+  useEffect(() => {
+    if (state !== "checking") return;
+    if (token) {
+      void send(token);
+      return;
+    }
+    if (check === "blocked" || check === "failed") {
+      setState("ready");
+      setError(check === "blocked" ? CHECK_BLOCKED : CHECK_FAILED);
+      return;
+    }
+    // While Cloudflare waits for the visitor's tick there is no hurry.
+    if (check === "asking") return;
+    const slow = window.setTimeout(() => {
+      setState("ready");
+      setError(CHECK_SLOW);
+    }, CHECK_WAIT_MS);
+    return () => window.clearTimeout(slow);
+    // `send` is left out on purpose. The address cannot change during the wait: editing it ends the wait.
+  }, [state, token, check]);
+
+  const waiting = state === "checking";
+  const status =
+    check === "asking" && !token
+      ? waiting
+        ? "Cloudflare is asking you to confirm you're a person. Tick its box below and your address is sent."
+        : "Cloudflare is asking you to confirm you're a person. Tick its box below, then join."
+      : waiting
+        ? "Checking that a person is using the form…"
+        : edited && state === "ready"
+          ? "You changed the address, so it wasn't sent. Press Join again to send it."
+          : "";
+
   return (
-    <form className="home-waitlist" onSubmit={(event) => void join(event)}>
+    <form className="home-waitlist" onSubmit={join}>
       <label htmlFor="waitlist-email">Not invited yet? Join the waitlist</label>
       <div className="home-waitlist-row">
         <input
@@ -327,15 +384,25 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
+            // Editing the address during the wait ends it: what is sent is what was there at the press.
+            if (state === "checking" && !busy.current) {
+              setState("ready");
+              setEdited(true);
+            }
             startCheck();
           }}
           className="sb-input"
         />
-        <button type="submit" disabled={state === "sending"} className="sb-quiet">
+        {/* During the wait the button stays reachable by keyboard, beside the tick box; a press does nothing. */}
+        <button type="submit" disabled={state === "sending"} aria-disabled={state === "checking" || undefined} className="sb-quiet">
           Join the waitlist
         </button>
       </div>
-            <div ref={box} className="home-turnstile" />
+      {/* Always in the page, never hidden, so a screen reader announces the words when they arrive. */}
+      <p className="home-check" role="status">
+        {status}
+      </p>
+      <div ref={box} className="home-turnstile" />
       <div className="sr-only" aria-hidden>
         <label htmlFor="waitlist-leave-empty">Leave this box empty</label>
         <input id="waitlist-leave-empty" type="text" name="leave-empty" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
@@ -352,6 +419,13 @@ function Waitlist({ onJoined }: { onJoined: () => void }) {
     </form>
   );
 }
+
+/** How long Join waits for the spam check before saying so. Most checks take a second or two. */
+const CHECK_WAIT_MS = 20_000;
+const CHECK_BLOCKED =
+  "The spam check couldn't load. If a content blocker is on, allow challenges.cloudflare.com for this page and reload.";
+const CHECK_FAILED = "The spam check didn't finish. Try again, or reload the page.";
+const CHECK_SLOW = "The spam check is taking longer than usual. Try again, or reload the page.";
 
 /** One step of a review. The number is drawn like a draught mark on a hull. */
 function Step({ number, title, children }: { number: number; title: string; children: string }) {
