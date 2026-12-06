@@ -62,6 +62,8 @@ const FORMULA_START = /^[=+\-@|]/;
 
 /** The live site. There, the waitlist takes nothing without the spam check. */
 const LIVE_HOST = "shipbrace.com";
+/** What a visitor is told while the spam check's secret is missing or refused. */
+const CLOSED = "The waitlist isn't taking addresses right now. Try again later.";
 
 /** Cloudflare's endpoint that says whether a Turnstile token is genuine. */
 export const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -77,15 +79,24 @@ export const TURNSTILE_ACTION = "waitlist";
  * (optional for Cloudflare, so left out), and never the email address. A token
  * works once and for five minutes, and must have been made on this site
  * (`hostname`) by the waitlist form (`action`). "unreachable" when Cloudflare
- * does not answer in time; the waitlist then refuses, rather than letting
- * everything in.
+ * does not answer in time or fails itself; the waitlist then refuses, rather
+ * than letting everything in.
+ *
+ * Cloudflare answers a refusal with its reasons in the body, and for a secret
+ * it does not accept the answer is a 400 (measured 2026-12-05), so the body is
+ * read whatever the status. "misconfigured" is that case (any reason that
+ * ends in "-secret": `invalid-input-secret`, `missing-input-secret`): the
+ * fault is the site's own setting, and no visitor can get past it by trying
+ * again. Reasons
+ * for anything but "passed" and "failed" go to the log, never the secret or
+ * the token.
  */
 export async function passedSpamCheck(
   secret: string,
   token: unknown,
   hostname: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<"passed" | "failed" | "unreachable"> {
+): Promise<"passed" | "failed" | "unreachable" | "misconfigured"> {
   if (typeof token !== "string" || token === "" || token.length > MAX_TOKEN) return "failed";
   try {
     const answer = await fetchImpl(SITEVERIFY, {
@@ -93,17 +104,42 @@ export async function passedSpamCheck(
       body: new URLSearchParams({ secret, response: token }),
       signal: AbortSignal.timeout(5_000),
     });
-    if (!answer.ok) return "unreachable";
-        const result = (await answer.json()) as { success?: unknown; hostname?: unknown; action?: unknown };
+    if (answer.status >= 500) {
+      console.error(`waitlist: Turnstile answered ${answer.status}`);
+      return "unreachable";
+    }
+    const result = (await answer.json()) as { success?: unknown; hostname?: unknown; action?: unknown; "error-codes"?: unknown };
+    const reasons = reasonsGiven(result["error-codes"]);
+    if (reasons.some((reason) => reason.endsWith("-secret"))) {
+      console.error(`waitlist: Turnstile does not accept TURNSTILE_SECRET (${answer.status}: ${reasons.join(", ")})`);
+      return "misconfigured";
+    }
+    if (reasons.includes("internal-error")) {
+      console.error(`waitlist: Turnstile failed itself (${answer.status}: ${reasons.join(", ")})`);
+      return "unreachable";
+    }
+    if (!answer.ok) {
+      // Not a refusal of the token that Cloudflare documents: say what it was, and let nothing in.
+      console.error(`waitlist: Turnstile answered ${answer.status} (${reasons.join(", ") || "no reason given"})`);
+      return "failed";
+    }
         // Cloudflare names the host the check was served for. A widget set up for
     // the domain (shipbrace.com) also covers its subdomains, so either the
     // site's own host or a domain it sits under counts.
     const servedFor = typeof result.hostname === "string" ? result.hostname.toLowerCase() : "";
     const ours = servedFor !== "" && (hostname === servedFor || hostname.endsWith(`.${servedFor}`));
     return result.success === true && ours && result.action === TURNSTILE_ACTION ? "passed" : "failed";
-  } catch {
+  } catch (error) {
+    // The kind of failure only ("TimeoutError", "SyntaxError"): a message could quote the answer.
+    console.error(`waitlist: Turnstile did not answer (${error instanceof Error ? error.name : "unknown"})`);
     return "unreachable";
   }
+}
+
+/** Cloudflare's reasons for a refusal, kept only when they look like its own short codes: they go into the log. */
+function reasonsGiven(codes: unknown): string[] {
+  if (!Array.isArray(codes)) return [];
+  return codes.filter((code): code is string => typeof code === "string" && /^[a-z-]{1,40}$/.test(code)).slice(0, 5);
 }
 
 /** The address as it will be stored (trimmed, lower case, one Unicode form), or null when it is not one. */
@@ -193,16 +229,16 @@ export function waitlistRoutes() {
     // address, so a typo costs no check. Without the secret it is skipped.
         if (c.env.TURNSTILE_SECRET) {
       const check = await passedSpamCheck(c.env.TURNSTILE_SECRET, body?.check, new URL(c.env.PUBLIC_URL).hostname);
-      if (check === "unreachable") {
-        console.error("waitlist: Turnstile did not answer; address refused");
-        return c.json({ error: "The spam check couldn't be reached. Try again in a moment." }, 503);
-      }
-      if (check === "failed") return c.json({ error: "The spam check didn't pass. Reload the page and try again." }, 400);
+      if (check === "unreachable") return c.json({ error: "The spam check couldn't be reached. Try again in a moment." }, 503);
+      // The site's own setting is wrong: trying again cannot help, so the answer does not suggest it.
+      if (check === "misconfigured") return c.json({ error: CLOSED }, 503);
+      // Anything but "passed" stores nothing, whatever answers are added later.
+      if (check !== "passed") return c.json({ error: "The spam check didn't pass. Reload the page and try again." }, 400);
         } else if (new URL(c.env.PUBLIC_URL).hostname === LIVE_HOST) {
       // On the live site a missing secret is a mistake, not a choice: take no
       // addresses until it is set again, and say so in the log.
       console.error("waitlist: TURNSTILE_SECRET is not set on the live site; addresses refused");
-      return c.json({ error: "The waitlist isn't taking addresses right now. Try again later." }, 503);
+      return c.json({ error: CLOSED }, 503);
     } else {
       console.error("waitlist: TURNSTILE_SECRET is not set; spam check skipped");
     }

@@ -176,7 +176,13 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    box was told nothing. Now the form says it is checking and sends the
    address once the check passes, says in its own words when Cloudflare
    wants the box ticked, and gives up with a reason after 20 seconds or a
-   failed check (`Waitlist` in `app/src/components/Landing.tsx`). Before opening to everyone: a block list, so "ShipBrace can
+   failed check (`Waitlist` in `app/src/components/Landing.tsx`). The
+   server used to call every answer from Cloudflare that was not a 200
+   "couldn't be reached"; Cloudflare answers a secret it does not accept
+   with a 400, so a wrong `TURNSTILE_SECRET` looked like an outage. Now
+   that case closes the waitlist ("isn't taking addresses right now") and
+   the log names Cloudflare's reason (`passedSpamCheck` in
+   `cloud/src/waitlist.ts`; `npx wrangler tail` shows it). Before opening to everyone: a block list, so "ShipBrace can
    close an account" in the terms still holds without the invite list.
    **Offered, not started:** a real percentage while a review runs (needs
    the review to report its progress from `cloud/` and `server/`). **Planned,
