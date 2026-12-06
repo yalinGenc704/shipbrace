@@ -335,6 +335,13 @@ body {
 .home-waitlist .sb-error {
   margin-top: 0.6rem;
 }
+/* What the spam check is waiting for, in the page's own words. Empty most of the time. */
+.home-check {
+  font-weight: 600;
+}
+.home-check:not(:empty) {
+  margin-top: 0.6rem;
+}
 /* Cloudflare's spam check. Empty unless Cloudflare needs the visitor to do something. */
 .home-turnstile:not(:empty) {
   margin-top: 0.6rem;
@@ -703,7 +710,8 @@ h1:focus {
 .sb-quiet:hover {
   background: var(--color-mist);
 }
-.sb-quiet:disabled {
+.sb-quiet:disabled,
+.sb-quiet[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }

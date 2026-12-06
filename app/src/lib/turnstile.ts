@@ -25,8 +25,13 @@ interface Turnstile {
       theme?: "auto" | "light" | "dark";
       size?: "normal" | "flexible" | "compact";
       callback?: (token: string) => void;
+      /** Cloudflare is about to show its tick box, and has taken it away again. */
+      "before-interactive-callback"?: () => void;
+      "after-interactive-callback"?: () => void;
       "expired-callback"?: () => void;
       "error-callback"?: () => void;
+      /** The browser cannot run the check at all. */
+      "unsupported-callback"?: () => void;
     },
   ): string;
   reset(widgetId: string): void;

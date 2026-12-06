@@ -170,7 +170,13 @@ throwaway copy on 2026-11-15: every table matched. 478 tests.
    PNG icons and an Apple touch icon beside the SVG, `/sitemap.xml` (named in
    `robots.txt`), the site's name as structured data, and a preview picture
    for shared links (`/preview.png`); icons and the picture carry no
-   "noindex". Before opening to everyone: a block list, so "ShipBrace can
+   "noindex". **The waitlist form waits for its spam check (2026-12-05):**
+   pressing Join before Cloudflare's check has finished used to answer
+   "still running, try again", and a visitor Cloudflare asked to tick its
+   box was told nothing. Now the form says it is checking and sends the
+   address once the check passes, says in its own words when Cloudflare
+   wants the box ticked, and gives up with a reason after 20 seconds or a
+   failed check (`Waitlist` in `app/src/components/Landing.tsx`). Before opening to everyone: a block list, so "ShipBrace can
    close an account" in the terms still holds without the invite list.
    **Offered, not started:** a real percentage while a review runs (needs
    the review to report its progress from `cloud/` and `server/`). **Planned,
